@@ -28,7 +28,7 @@ def add_dictionary_data(result: dict[str, Any], dictionary: KanjiDictionary) -> 
     A dictionary failure never fails the render: it is logged, and all entries keep the model's data.
 
     Args:
-        result: A normalised render result (see services/analysis.py).
+        result: A normalised render result (see services/recognition.py).
         dictionary: The Kanji dictionary.
 
     Returns:

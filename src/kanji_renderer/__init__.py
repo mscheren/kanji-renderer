@@ -8,7 +8,7 @@ from kanji_renderer.config import Settings, load_settings
 from kanji_renderer.db import init_db
 from kanji_renderer.dictionary.client import JotobaClient, KanjiDictionary
 from kanji_renderer.llm.client import GeminiClient, LLMClient
-from kanji_renderer.web import chat, common, pages, projects, render
+from kanji_renderer.web import analyses, chat, common, pages, render
 
 MAX_ATTACHMENTS = 4  # chat images per message; also sizes the request limit
 
@@ -39,6 +39,6 @@ def create_app(
     app.extensions[common.DICTIONARY_KEY] = dictionary or JotobaClient(settings)
     app.teardown_appcontext(common.close_db)
     common.register_error_handlers(app)
-    for blueprint in (pages.bp, projects.bp, render.bp, chat.bp):
+    for blueprint in (pages.bp, analyses.bp, render.bp, chat.bp):
         app.register_blueprint(blueprint)
     return app

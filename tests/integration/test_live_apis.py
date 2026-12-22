@@ -8,7 +8,7 @@ from kanji_renderer.config import load_settings
 from kanji_renderer.dictionary.client import JotobaClient
 from kanji_renderer.images import validate_image
 from kanji_renderer.llm.client import GeminiClient
-from kanji_renderer.services.analysis import analyze_image
+from kanji_renderer.services.recognition import recognize_image
 from tests.conftest import FIXTURES
 
 pytestmark = [
@@ -26,7 +26,7 @@ def live():
 def test_kanji_image_is_rendered(live):
     settings, llm, dictionary = live
     image = validate_image((FIXTURES / "kanji.png").read_bytes(), settings.max_upload_bytes)
-    result = analyze_image(llm, dictionary, settings, image)
+    result = recognize_image(llm, dictionary, settings, image)
     assert result["status"] == "kanji"
     text = "".join(segment["text"] for line in result["lines"] for segment in line)
     assert "東京" in text
@@ -52,7 +52,7 @@ def test_kanji_image_is_rendered(live):
 def test_vertical_text_is_transcribed_in_reading_order(live, fixture, expected_lines):
     settings, llm, dictionary = live
     image = validate_image((FIXTURES / fixture).read_bytes(), settings.max_upload_bytes)
-    result = analyze_image(llm, dictionary, settings, image)
+    result = recognize_image(llm, dictionary, settings, image)
     assert result["status"] == "kanji"
     # compare the text per line; the split into words may differ between runs
     assert ["".join(segment["text"] for segment in line) for line in result["lines"]] == expected_lines
@@ -61,7 +61,7 @@ def test_vertical_text_is_transcribed_in_reading_order(live, fixture, expected_l
 def test_latin_image_has_no_kanji(live):
     settings, llm, dictionary = live
     image = validate_image((FIXTURES / "latin.png").read_bytes(), settings.max_upload_bytes)
-    assert analyze_image(llm, dictionary, settings, image)["message"] == "No Kanji found."
+    assert recognize_image(llm, dictionary, settings, image)["message"] == "No Kanji found."
 
 
 def test_jotoba_batches_more_than_ten_kanji(live):

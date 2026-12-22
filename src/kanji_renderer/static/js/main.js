@@ -1,5 +1,4 @@
 // App wiring: state, routing (#/analyses/<id>), global paste and drop, render upload.
-// The UI calls a project an "analysis"; the code and the API keep the name "project".
 
 import * as api from "./api.js";
 import { drawMessages, initChat, resetComposer } from "./chat.js";
@@ -10,50 +9,50 @@ import { drawSidebar } from "./sidebar.js";
 import { pastedImages, pickFiles, setupDropTarget } from "./upload.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { projects: [], current: null };  // current: {project, render, messages}
+const state = { analyses: [], current: null };  // current: {analysis, render, messages}
 let uploading = false;
 
-const currentId = () => state.current?.project.id ?? null;
+const currentId = () => state.current?.analysis.id ?? null;
 
 function redrawSidebar() {
-  drawSidebar(state.projects, currentId(), {
+  drawSidebar(state.analyses, currentId(), {
     onOpen: (id) => { location.hash = `#/analyses/${id}`; },
     onRename: rename,
     onDelete: remove,
   });
 }
 
-function redrawProject() {
+function redrawAnalysis() {
   const open = state.current !== null;
   $("empty-state").hidden = open;
-  $("project-view").hidden = !open;
+  $("analysis-view").hidden = !open;
   if (!open) return;
-  $("project-title").textContent = state.current.project.name;
-  document.title = `${state.current.project.name} - Kanji Renderer`;
+  $("analysis-title").textContent = state.current.analysis.name;
+  document.title = `${state.current.analysis.name} - Kanji Renderer`;
   drawRender($("render-area"), state.current.render, { onSelect: selectRenderFile });
   drawMessages(state.current.messages);
 }
 
-/** Replace a project in the sidebar list (after rename or name inference). */
-function updateProject(project) {
-  state.projects = state.projects.map((p) => (p.id === project.id ? project : p));
-  if (state.current?.project.id === project.id) {
-    state.current.project = project;
-    $("project-title").textContent = project.name;
-    document.title = `${project.name} - Kanji Renderer`;
+/** Replace an analysis in the sidebar list (after rename or name inference). */
+function updateAnalysis(analysis) {
+  state.analyses = state.analyses.map((item) => (item.id === analysis.id ? analysis : item));
+  if (state.current?.analysis.id === analysis.id) {
+    state.current.analysis = analysis;
+    $("analysis-title").textContent = analysis.name;
+    document.title = `${analysis.name} - Kanji Renderer`;
   }
   redrawSidebar();
 }
 
 async function refreshList() {
-  state.projects = await api.listProjects();
+  state.analyses = await api.listAnalyses();
   redrawSidebar();
 }
 
 async function openFromHash() {
   const match = location.hash.match(/^#\/analyses\/(\d+)$/);
   const id = match ? Number(match[1]) : null;
-  if (id !== null && id === currentId()) {  // already loaded (e.g. project just created by an upload)
+  if (id !== null && id === currentId()) {  // already loaded (e.g. analysis just created by an upload)
     redrawSidebar();
     return;
   }
@@ -62,45 +61,45 @@ async function openFromHash() {
     state.current = null;
   } else {
     try {
-      state.current = await api.getProject(id);
+      state.current = await api.getAnalysis(id);
     } catch (error) {
       showError(error.message);
       state.current = null;
       history.replaceState(null, "", location.pathname);
     }
   }
-  redrawProject();
+  redrawAnalysis();
   redrawSidebar();
 }
 
 async function createAndOpen() {
-  const data = await api.createProject();
-  state.projects.unshift(data.project);
-  location.hash = `#/analyses/${data.project.id}`;
+  const data = await api.createAnalysis();
+  state.analyses.unshift(data.analysis);
+  location.hash = `#/analyses/${data.analysis.id}`;
   return data;
 }
 
 async function rename(id, name) {
   try {
-    updateProject(await api.renameProject(id, name));
+    updateAnalysis(await api.renameAnalysis(id, name));
   } catch (error) {
     showError(error.message);
   }
 }
 
-async function remove(project) {
-  if (!confirm(`Delete the analysis "${project.name}" with its image and chat?`)) return;
+async function remove(analysis) {
+  if (!confirm(`Delete the analysis "${analysis.name}" with its image and chat?`)) return;
   try {
-    await api.deleteProject(project.id);
-    state.projects = state.projects.filter((p) => p.id !== project.id);
-    if (currentId() === project.id) location.hash = "";
+    await api.deleteAnalysis(analysis.id);
+    state.analyses = state.analyses.filter((item) => item.id !== analysis.id);
+    if (currentId() === analysis.id) location.hash = "";
     redrawSidebar();
   } catch (error) {
     showError(error.message);
   }
 }
 
-/** Analyse an image as the render of the open project (or of a new project if none is open). */
+/** Recognize an image as the render of the open analysis (or of a new analysis if none is open). */
 async function uploadRender(files) {
   if (files.length === 0) {
     showError("Please use a PNG, JPEG or WebP image.");
@@ -112,16 +111,16 @@ async function uploadRender(files) {
   try {
     if (state.current === null) {
       state.current = await createAndOpen();
-      redrawProject();
+      redrawAnalysis();
     }
-    const projectId = currentId();
+    const analysisId = currentId();
     drawLoading($("render-area"));
-    const data = await api.uploadRender(projectId, files[0]);
-    if (currentId() === projectId) {
+    const data = await api.uploadRender(analysisId, files[0]);
+    if (currentId() === analysisId) {
       state.current = data;
-      redrawProject();
+      redrawAnalysis();
     }
-    updateProject(data.project);
+    updateAnalysis(data.analysis);
   } catch (error) {
     showError(error.message);
     if (state.current) drawRender($("render-area"), state.current.render, { onSelect: selectRenderFile });
@@ -135,13 +134,13 @@ function selectRenderFile() {
 }
 
 function init() {
-  $("new-project").addEventListener("click", () => createAndOpen().catch((error) => showError(error.message)));
+  $("new-analysis").addEventListener("click", () => createAndOpen().catch((error) => showError(error.message)));
   const renameCurrent = async () => {
-    const value = await inlineEdit($("project-title"), state.current.project.name);
-    if (value && value !== state.current.project.name) rename(currentId(), value);
+    const value = await inlineEdit($("analysis-title"), state.current.analysis.name);
+    if (value && value !== state.current.analysis.name) rename(currentId(), value);
   };
-  $("rename-project").addEventListener("click", renameCurrent);
-  $("project-title").addEventListener("dblclick", renameCurrent);
+  $("rename-analysis").addEventListener("click", renameCurrent);
+  $("analysis-title").addEventListener("dblclick", renameCurrent);
   $("empty-dropzone").addEventListener("click", selectRenderFile);
   $("empty-dropzone").addEventListener("keydown", (event) => { if (event.key === "Enter") selectRenderFile(); });
   setupDropTarget($("empty-dropzone"), uploadRender);
@@ -158,7 +157,7 @@ function init() {
   window.addEventListener("dragover", (event) => event.preventDefault());
   window.addEventListener("drop", (event) => event.preventDefault());
   window.addEventListener("hashchange", openFromHash);
-  initChat(currentId, updateProject);
+  initChat(currentId, updateAnalysis);
   initSidebarResize();
   refreshList().then(openFromHash).catch((error) => showError(error.message));
 }

@@ -32,7 +32,7 @@ function kanjiBox(render) {
 /**
  * Draw the render area.
  * @param {HTMLElement} container
- * @param {Object|null} render - Render payload from the API, or null if the project has none.
+ * @param {Object|null} render - Render payload from the API, or null if the analysis has none.
  * @param {{onSelect: () => void}} handlers - Opens the file picker (upload or replace).
  */
 export function drawRender(container, render, handlers) {

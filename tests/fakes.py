@@ -1,4 +1,4 @@
-"""Test doubles: deterministic offline LLM and dictionary clients, sample analyses."""
+"""Test doubles: deterministic offline LLM and dictionary clients, sample recognition results."""
 
 import re
 from collections.abc import Callable, Iterator
@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from kanji_renderer.dictionary.client import DictionaryEntry, DictionaryError
 from kanji_renderer.llm.client import LLMError
-from kanji_renderer.llm.schemas import KanjiAnalysis, KanjiInfo, Line, ProjectTitle, Segment
+from kanji_renderer.llm.schemas import AnalysisTitle, KanjiInfo, KanjiRecognition, Line, Segment
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -16,9 +16,9 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32
 
 
-def kanji_analysis() -> KanjiAnalysis:
+def kanji_recognition() -> KanjiRecognition:
     """日本語を勉強します。 with two lines and dictionary entries (one Kanji deliberately missing)."""
-    return KanjiAnalysis(
+    return KanjiRecognition(
         contains_japanese_kanji=True,
         title="Studying Japanese",
         lines=[
@@ -44,9 +44,9 @@ def kanji_analysis() -> KanjiAnalysis:
     )
 
 
-def no_kanji_analysis() -> KanjiAnalysis:
+def no_kanji_recognition() -> KanjiRecognition:
     """A photo without Japanese text."""
-    return KanjiAnalysis(contains_japanese_kanji=False, title="A blue square", lines=[], kanji=[])
+    return KanjiRecognition(contains_japanese_kanji=False, title="A blue square", lines=[], kanji=[])
 
 
 class FakeLLMClient:
@@ -59,8 +59,8 @@ class FakeLLMClient:
         fail: set[str] | None = None,
     ):
         self.responses: dict[type[BaseModel], Callable[[], BaseModel]] = {
-            KanjiAnalysis: kanji_analysis,
-            ProjectTitle: lambda: ProjectTitle(title='"Kanji questions"'),
+            KanjiRecognition: kanji_recognition,
+            AnalysisTitle: lambda: AnalysisTitle(title='"Kanji questions"'),
         }
         self.responses.update(responses or {})
         self.stream_text = stream_text
@@ -82,7 +82,7 @@ class FakeLLMClient:
         yield from re.findall(r"\S+\s*", self.stream_text)
 
     def kinds(self) -> list[str]:
-        """The kinds of all recorded calls, e.g. ["parse:KanjiAnalysis", "stream"]."""
+        """The kinds of all recorded calls, e.g. ["parse:KanjiRecognition", "stream"]."""
         return [kind for kind, _ in self.calls]
 
 

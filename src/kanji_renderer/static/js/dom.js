@@ -38,7 +38,7 @@ export function showError(message) {
  */
 export function inlineEdit(target, value) {
   return new Promise((resolve) => {
-    const input = el("input", { attrs: { type: "text", maxlength: "80", "aria-label": "Project name" } });
+    const input = el("input", { attrs: { type: "text", maxlength: "80", "aria-label": "Analysis name" } });
     input.value = value;
     target.hidden = true;
     target.after(input);

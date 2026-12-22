@@ -22,35 +22,35 @@ async function errorMessage(response) {
   }
 }
 
-export async function listProjects() {
-  return (await (await request("GET", "/api/projects")).json()).projects;
+export async function listAnalyses() {
+  return (await (await request("GET", "/api/analyses")).json()).analyses;
 }
 
-export async function createProject() {
-  return (await request("POST", "/api/projects")).json();
+export async function createAnalysis() {
+  return (await request("POST", "/api/analyses")).json();
 }
 
-export async function getProject(id) {
-  return (await request("GET", `/api/projects/${id}`)).json();
+export async function getAnalysis(id) {
+  return (await request("GET", `/api/analyses/${id}`)).json();
 }
 
-export async function renameProject(id, name) {
-  return (await (await request("PATCH", `/api/projects/${id}`, { name })).json()).project;
+export async function renameAnalysis(id, name) {
+  return (await (await request("PATCH", `/api/analyses/${id}`, { name })).json()).analysis;
 }
 
-export async function deleteProject(id) {
-  await request("DELETE", `/api/projects/${id}`);
+export async function deleteAnalysis(id) {
+  await request("DELETE", `/api/analyses/${id}`);
 }
 
 export async function uploadRender(id, file) {
   const form = new FormData();
   form.append("image", file);
-  return (await request("POST", `/api/projects/${id}/render`, form)).json();
+  return (await request("POST", `/api/analyses/${id}/render`, form)).json();
 }
 
 /**
  * Send a chat message and call onEvent for every NDJSON event of the streamed answer.
- * @param {number} id - Project id.
+ * @param {number} id - Analysis id.
  * @param {string} content - Message text.
  * @param {File[]} files - Image attachments.
  * @param {(event: Object) => void} onEvent
@@ -59,7 +59,7 @@ export async function sendMessage(id, content, files, onEvent) {
   const form = new FormData();
   form.append("content", content);
   for (const file of files) form.append("images", file);
-  const response = await request("POST", `/api/projects/${id}/messages`, form);
+  const response = await request("POST", `/api/analyses/${id}/messages`, form);
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {

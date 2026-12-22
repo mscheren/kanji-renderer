@@ -11,6 +11,11 @@ DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 REASONING_EFFORTS = ("low", "medium", "high")
 DEFAULT_JOTOBA_URL = "https://jotoba.de"
+# Old name -> new name. An old name in the environment stops the start, so its value is not ignored silently.
+RENAMED_ENV_NAMES = {
+    "GEMINI_MODEL_ANALYSIS": "GEMINI_MODEL_RECOGNITION",
+    "REASONING_EFFORT_ANALYSIS": "REASONING_EFFORT_RECOGNITION",
+}
 
 
 class ConfigError(RuntimeError):
@@ -23,9 +28,9 @@ class Settings:
 
     gemini_api_key: str
     gemini_base_url: str = DEFAULT_BASE_URL
-    model_analysis: str = DEFAULT_MODEL
+    model_recognition: str = DEFAULT_MODEL
     model_chat: str = DEFAULT_MODEL
-    reasoning_effort_analysis: str | None = "low"
+    reasoning_effort_recognition: str | None = "low"
     reasoning_effort_chat: str | None = "low"
     db_path: Path = PROJECT_ROOT / "data" / "app.db"
     max_upload_mb: int = 10
@@ -70,6 +75,12 @@ def _positive_int(name: str, default: str) -> int:
     return value
 
 
+def _reject_renamed() -> None:
+    for old, new in RENAMED_ENV_NAMES.items():
+        if old in os.environ:
+            raise ConfigError(f"{old} was renamed to {new}: rename it in .env")
+
+
 def load_settings(env_file: Path | None = None) -> Settings:
     """Load settings from the environment and the .env file.
 
@@ -77,9 +88,11 @@ def load_settings(env_file: Path | None = None) -> Settings:
         env_file: Optional path to a .env file; defaults to `<project root>/.env`.
 
     Raises:
-        ConfigError: If GEMINI_API_KEY is missing or a value is invalid. The message names the value.
+        ConfigError: If GEMINI_API_KEY is missing, a value is invalid or a renamed variable is still set.
+            The message names the variable.
     """
     load_dotenv(env_file or PROJECT_ROOT / ".env")
+    _reject_renamed()
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise ConfigError("GEMINI_API_KEY is not set (see .env.example)")
@@ -87,9 +100,9 @@ def load_settings(env_file: Path | None = None) -> Settings:
     return Settings(
         gemini_api_key=api_key,
         gemini_base_url=env("GEMINI_BASE_URL", DEFAULT_BASE_URL).strip(),
-        model_analysis=env("GEMINI_MODEL_ANALYSIS", DEFAULT_MODEL).strip(),
+        model_recognition=env("GEMINI_MODEL_RECOGNITION", DEFAULT_MODEL).strip(),
         model_chat=env("GEMINI_MODEL_CHAT", DEFAULT_MODEL).strip(),
-        reasoning_effort_analysis=_effort("REASONING_EFFORT_ANALYSIS", "low"),
+        reasoning_effort_recognition=_effort("REASONING_EFFORT_RECOGNITION", "low"),
         reasoning_effort_chat=_effort("REASONING_EFFORT_CHAT", "low"),
         db_path=_path(env("DB_PATH", "data/app.db")),
         max_upload_mb=_positive_int("MAX_UPLOAD_MB", "10"),

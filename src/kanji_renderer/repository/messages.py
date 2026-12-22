@@ -6,11 +6,11 @@ from typing import Any
 
 
 def add_message(
-    conn: sqlite3.Connection, project_id: int, role: str, content: str, image_ids: list[int] | None = None
+    conn: sqlite3.Connection, analysis_id: int, role: str, content: str, image_ids: list[int] | None = None
 ) -> int:
-    """Store a chat message with optional attachments (images of the same project) and return its id."""
+    """Store a chat message with optional attachments (images of the same analysis) and return its id."""
     cursor = conn.execute(
-        "INSERT INTO messages (project_id, role, content) VALUES (?, ?, ?)", (project_id, role, content)
+        "INSERT INTO messages (analysis_id, role, content) VALUES (?, ?, ?)", (analysis_id, role, content)
     )
     message_id = cursor.lastrowid
     if message_id is None:
@@ -39,22 +39,22 @@ def _with_attachments(conn: sqlite3.Connection, messages: list[dict[str, Any]]) 
     return messages
 
 
-def get_message(conn: sqlite3.Connection, project_id: int, message_id: int) -> dict[str, Any] | None:
-    """One message of the project (same shape as in `list_messages`), or None."""
+def get_message(conn: sqlite3.Connection, analysis_id: int, message_id: int) -> dict[str, Any] | None:
+    """One message of the analysis (same shape as in `list_messages`), or None."""
     row = conn.execute(
-        "SELECT id, role, content, created_at FROM messages WHERE id = ? AND project_id = ?", (message_id, project_id)
+        "SELECT id, role, content, created_at FROM messages WHERE id = ? AND analysis_id = ?", (message_id, analysis_id)
     ).fetchone()
     return _with_attachments(conn, [dict(row)])[0] if row else None
 
 
-def list_messages(conn: sqlite3.Connection, project_id: int, limit: int | None = None) -> list[dict[str, Any]]:
+def list_messages(conn: sqlite3.Connection, analysis_id: int, limit: int | None = None) -> list[dict[str, Any]]:
     """Messages in chronological order; with `limit` only the most recent ones.
 
     Each message: `{"id", "role", "content", "created_at", "image_ids": [int, ...]}`.
     """
-    query = "SELECT id, role, content, created_at FROM messages WHERE project_id = ? ORDER BY id DESC"
-    params: tuple[int, ...] = (project_id,)
+    query = "SELECT id, role, content, created_at FROM messages WHERE analysis_id = ? ORDER BY id DESC"
+    params: tuple[int, ...] = (analysis_id,)
     if limit is not None:
         query += " LIMIT ?"
-        params = (project_id, limit)
+        params = (analysis_id, limit)
     return _with_attachments(conn, [dict(row) for row in conn.execute(query, params)][::-1])

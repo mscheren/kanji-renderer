@@ -11,6 +11,10 @@ cp .env.example .env   # then set GEMINI_API_KEY
 uv sync
 ```
 
+Upgrading from a version before 2026-12-22: rename `GEMINI_MODEL_ANALYSIS` and `REASONING_EFFORT_ANALYSIS` in `.env`
+to `GEMINI_MODEL_RECOGNITION` and `REASONING_EFFORT_RECOGNITION` (the app refuses to start with the old names). The
+database is migrated automatically on the first start (tables `projects` to `analyses`).
+
 ## Run
 
 ```bash
@@ -26,12 +30,12 @@ Open <http://127.0.0.1:5000>. Analyses, images and chat messages are stored in t
 - **Analyses**: "New analysis" in the sidebar. The name is set from the first content until you rename the analysis
   yourself (pencil icon or double click): an image with Kanji names the analysis after its transcribed text (first
   30 characters, e.g. 往人), any other image after the model's description of it, and a first chat message after an
-  LLM title that includes the Kanji asked about. In the code and the API an analysis is called a project.
+  LLM title that includes the Kanji asked about.
 - **Image render**: drag and drop, paste (Ctrl+V outside the chat input) or select an image (PNG, JPEG, WebP).
   Each analysis holds exactly one render; uploading another image replaces it after a confirmation.
-- **Determinism**: the analysis runs with temperature 0 and a fixed JSON schema. An analysis stores its render, so
+- **Determinism**: the recognition runs with temperature 0 and a fixed JSON schema. An analysis stores its render, so
   reopening it always shows the same result; uploading the same image to the same analysis again keeps that render.
-  Every new image, and the same image in another analysis, is analysed anew. Images without Japanese Kanji show
+  Every new image, and the same image in another analysis, is recognized anew. Images without Japanese Kanji show
   exactly `No Kanji found.`
 - **Writing direction**: horizontal text, vertical text (columns top to bottom, right to left) and mixed layouts
   are transcribed in reading order and always displayed as left-to-right lines (one line per row or column).
@@ -60,14 +64,14 @@ uv run mypy src && uv run pylint src && uv run bandit -c pyproject.toml -r src
 | --- | --- |
 | `src/kanji_renderer/config.py` | Settings from `.env`, validated at startup |
 | `src/kanji_renderer/cli.py` | `kanji-renderer` console command |
-| `src/kanji_renderer/db.py`, `schema.sql` | SQLite connection and schema |
-| `src/kanji_renderer/repository/` | Data access for projects, images and renders, chat messages |
+| `src/kanji_renderer/db.py`, `schema.sql` | SQLite connection, schema, migration of older databases |
+| `src/kanji_renderer/repository/` | Data access for analyses, images and renders, chat messages |
 | `src/kanji_renderer/images.py` | Upload validation (magic bytes, size) |
 | `src/kanji_renderer/kana.py` | Kana and Kanji character helpers |
 | `src/kanji_renderer/dictionary/` | Jotoba Kanji dictionary client |
 | `src/kanji_renderer/llm/` | Gemini client, prompts, response schemas (fake client: `tests/fakes.py`) |
-| `src/kanji_renderer/services/` | Image analysis, dictionary data, title inference, chat |
-| `src/kanji_renderer/web/` | Flask blueprints (page, projects, render, chat) |
+| `src/kanji_renderer/services/` | Image recognition, dictionary data, title inference, chat |
+| `src/kanji_renderer/web/` | Flask blueprints (page, analyses, render, chat) |
 | `src/kanji_renderer/templates/`, `static/` | Single page UI (vanilla JavaScript modules) |
 
 ## Data Sources and Licences

@@ -1,4 +1,4 @@
-"""Image analysis: Gemini call, deterministic post-processing, and storing the result as the project render.
+"""Image recognition: Gemini call, deterministic post-processing, and storing the result as the analysis render.
 
 The render result has a fixed shape:
     {"status": "no_kanji", "message": "No Kanji found.", "title": str}  # title: the model's image description
@@ -17,9 +17,9 @@ from kanji_renderer.dictionary.client import KanjiDictionary
 from kanji_renderer.images import ImageData
 from kanji_renderer.kana import contains_kanji, is_hiragana_reading, is_kanji, is_katakana_reading, to_katakana
 from kanji_renderer.llm.client import LLMClient
-from kanji_renderer.llm.prompts import ANALYSIS_SYSTEM
-from kanji_renderer.llm.schemas import KanjiAnalysis
-from kanji_renderer.repository import projects, renders
+from kanji_renderer.llm.prompts import RECOGNITION_SYSTEM
+from kanji_renderer.llm.schemas import KanjiRecognition
+from kanji_renderer.repository import analyses, renders
 from kanji_renderer.services.kanji_info import add_dictionary_data
 from kanji_renderer.services.titles import apply_title, text_title
 
@@ -42,27 +42,27 @@ def _readings(values: list[str], valid: Callable[[str], bool], kind: str, char: 
     return kept
 
 
-def normalize(analysis: KanjiAnalysis) -> dict[str, Any]:
+def normalize(recognition: KanjiRecognition) -> dict[str, Any]:
     """Turn the model answer into the render result. Never trusts `contains_japanese_kanji` alone.
 
     The result is "no_kanji" unless the model says so *and* the transcription contains at least one Kanji.
     Segment readings and on'yomi are forced to Katakana, malformed dictionary readings are dropped, and
     dictionary entries are kept only for Kanji that occur in the text. A result with Kanji is titled with its
-    transcribed text, so the project name is specific to the image; the model's description is only used
+    transcribed text, so the analysis name is specific to the image; the model's description is only used
     for images without Kanji.
     """
-    title = " ".join(analysis.title.split())
+    title = " ".join(recognition.title.split())
     lines = [
         [{"text": s.text.strip(), "reading": to_katakana(s.reading.strip())} for s in line.segments if s.text.strip()]
-        for line in analysis.lines
+        for line in recognition.lines
     ]
     lines = [line for line in lines if line]
     text = "".join(segment["text"] for line in lines for segment in line)
-    if not analysis.contains_japanese_kanji or not contains_kanji(text):
+    if not recognition.contains_japanese_kanji or not contains_kanji(text):
         return {"status": "no_kanji", "message": NO_KANJI_MESSAGE, "title": title}
     used = {char for char in text if is_kanji(char)}
     kanji: dict[str, dict[str, list[str]]] = {}
-    for info in analysis.kanji:
+    for info in recognition.kanji:
         char = info.character.strip()
         if char in used and char not in kanji:
             kanji[char] = {
@@ -77,8 +77,10 @@ def normalize(analysis: KanjiAnalysis) -> dict[str, Any]:
     return {"status": "kanji", "title": text_title(lines), "lines": lines, "kanji": kanji}
 
 
-def analyze_image(llm: LLMClient, dictionary: KanjiDictionary, settings: Settings, image: ImageData) -> dict[str, Any]:
-    """Analyse an image with Gemini (temperature 0) and return the render result.
+def recognize_image(
+    llm: LLMClient, dictionary: KanjiDictionary, settings: Settings, image: ImageData
+) -> dict[str, Any]:
+    """Recognize the text of an image with Gemini (temperature 0) and return the render result.
 
     The transcription and the contextual readings come from the model; the per-Kanji hover data comes from the
     dictionary where available (see services/kanji_info.py).
@@ -87,41 +89,43 @@ def analyze_image(llm: LLMClient, dictionary: KanjiDictionary, settings: Setting
         LLMError: If the Gemini call fails.
     """
     messages: list[dict[str, Any]] = [
-        {"role": "system", "content": ANALYSIS_SYSTEM},
+        {"role": "system", "content": RECOGNITION_SYSTEM},
         {"role": "user", "content": [{"type": "image_url", "image_url": {"url": image.data_url()}}]},
     ]
-    analysis = llm.parse(settings.model_analysis, messages, KanjiAnalysis, settings.reasoning_effort_analysis)
-    result = add_dictionary_data(normalize(analysis), dictionary)
-    logger.info("Analysed image %s: %s", image.sha256[:12], result["status"])
+    recognition = llm.parse(
+        settings.model_recognition, messages, KanjiRecognition, settings.reasoning_effort_recognition
+    )
+    result = add_dictionary_data(normalize(recognition), dictionary)
+    logger.info("Recognized image %s: %s", image.sha256[:12], result["status"])
     return result
 
 
-def set_project_render(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+def set_analysis_render(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     conn: sqlite3.Connection,
     llm: LLMClient,
     dictionary: KanjiDictionary,
     settings: Settings,
-    project_id: int,
+    analysis_id: int,
     image: ImageData,
 ) -> bool:
-    """Make `image` the project's single render and infer the project name if it is still the placeholder.
+    """Make `image` the single render of the analysis and infer the analysis name if it is still the placeholder.
 
-    Every project analyses its own image; results are never shared between projects. Uploading the image that is
-    already the project's render keeps the stored render (same result, no new Gemini call). The caller commits.
+    Every analysis recognizes its own image; results are never shared between analyses. Uploading the image that
+    is already the render of the analysis keeps the stored render (same result, no new Gemini call). The caller commits.
 
     Returns:
-        True if the image was analysed, False if the existing render was kept.
+        True if the image was recognized, False if the existing render was kept.
 
     Raises:
         LLMError: If the Gemini call fails; the previous render stays untouched.
     """
-    current = renders.get_render(conn, project_id)
+    current = renders.get_render(conn, analysis_id)
     if current is not None and current["sha256"] == image.sha256:
-        logger.info("Project %d: same image uploaded again, keeping the existing render", project_id)
+        logger.info("Analysis %d: same image uploaded again, keeping the existing render", analysis_id)
         return False
-    result = analyze_image(llm, dictionary, settings, image)
-    image_id = renders.add_image(conn, project_id, image)
-    renders.set_render(conn, project_id, image_id, result)
-    apply_title(conn, project_id, result.get("title", ""))
-    projects.touch_project(conn, project_id)
+    result = recognize_image(llm, dictionary, settings, image)
+    image_id = renders.add_image(conn, analysis_id, image)
+    renders.set_render(conn, analysis_id, image_id, result)
+    apply_title(conn, analysis_id, result.get("title", ""))
+    analyses.touch_analysis(conn, analysis_id)
     return True

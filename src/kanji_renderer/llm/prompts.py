@@ -1,6 +1,6 @@
-"""System prompts for the image analysis, the project name inference and the chat."""
+"""System prompts for the image recognition, the analysis name inference and the chat."""
 
-ANALYSIS_SYSTEM = """You are an expert in Japanese writing. Analyse the image the user sends.
+RECOGNITION_SYSTEM = """You are an expert in Japanese writing. Analyse the image the user sends.
 
 Decide first whether the image contains Japanese writing with at least one Kanji character.
 - Images without text, with only Latin letters, with only Hiragana/Katakana, or with Chinese (not Japanese) text
@@ -32,7 +32,7 @@ their readings, meanings, grammar and usage.
 - Use plain text without Markdown formatting.
 - If the user attaches further images, take them into account.
 
-Analysis result of the image (JSON):
-{analysis}"""
+Recognition result of the image (JSON):
+{recognition}"""
 
 CHAT_NO_RENDER = "No image has been uploaded to this analysis yet."

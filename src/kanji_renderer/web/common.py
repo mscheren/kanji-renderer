@@ -11,8 +11,8 @@ from kanji_renderer.config import Settings
 from kanji_renderer.db import connect
 from kanji_renderer.dictionary.client import KanjiDictionary
 from kanji_renderer.llm.client import LLMClient
+from kanji_renderer.repository import analyses as analysis_repo
 from kanji_renderer.repository import messages as message_repo
-from kanji_renderer.repository import projects as project_repo
 from kanji_renderer.repository import renders
 
 logger = logging.getLogger(__name__)
@@ -51,46 +51,46 @@ def close_db(_exc: BaseException | None = None) -> None:
         conn.close()
 
 
-def require_project(project_id: int) -> dict[str, Any]:
-    """The project or a 404 response."""
-    project = project_repo.get_project(db(), project_id)
-    if project is None:
+def require_analysis(analysis_id: int) -> dict[str, Any]:
+    """The analysis or a 404 response."""
+    analysis = analysis_repo.get_analysis(db(), analysis_id)
+    if analysis is None:
         abort(404, description="Analysis not found.")
-    return project
+    return analysis
 
 
-def image_url(project_id: int, image_id: int) -> str:
-    """URL under which an image of the project is served."""
-    return f"/api/projects/{project_id}/images/{image_id}"
+def image_url(analysis_id: int, image_id: int) -> str:
+    """URL under which an image of the analysis is served."""
+    return f"/api/analyses/{analysis_id}/images/{image_id}"
 
 
-def render_payload(project_id: int) -> dict[str, Any] | None:
-    """The project's render for the UI: the analysis result plus the image URL."""
-    render = renders.get_render(db(), project_id)
+def render_payload(analysis_id: int) -> dict[str, Any] | None:
+    """The render of the analysis for the UI: the recognition result plus the image URL."""
+    render = renders.get_render(db(), analysis_id)
     if render is None:
         return None
-    return {**render["result"], "image_url": image_url(project_id, render["image_id"])}
+    return {**render["result"], "image_url": image_url(analysis_id, render["image_id"])}
 
 
-def message_payload(project_id: int, message: dict[str, Any]) -> dict[str, Any]:
+def message_payload(analysis_id: int, message: dict[str, Any]) -> dict[str, Any]:
     """A chat message for the UI, with attachment URLs instead of ids."""
     return {
         "id": message["id"],
         "role": message["role"],
         "content": message["content"],
         "created_at": message["created_at"],
-        "images": [image_url(project_id, image_id) for image_id in message["image_ids"]],
+        "images": [image_url(analysis_id, image_id) for image_id in message["image_ids"]],
     }
 
 
-def project_payload(project_id: int) -> dict[str, Any]:
-    """Everything the UI shows for one project."""
-    project = require_project(project_id)
-    messages = message_repo.list_messages(db(), project_id)
+def analysis_payload(analysis_id: int) -> dict[str, Any]:
+    """Everything the UI shows for one analysis."""
+    analysis = require_analysis(analysis_id)
+    messages = message_repo.list_messages(db(), analysis_id)
     return {
-        "project": project,
-        "render": render_payload(project_id),
-        "messages": [message_payload(project_id, m) for m in messages],
+        "analysis": analysis,
+        "render": render_payload(analysis_id),
+        "messages": [message_payload(analysis_id, m) for m in messages],
     }
 
 

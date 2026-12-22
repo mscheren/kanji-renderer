@@ -23,7 +23,7 @@ function scrollToEnd() {
   list.scrollTop = list.scrollHeight;
 }
 
-/** Draw the full history of a project. */
+/** Draw the full history of an analysis. */
 export function drawMessages(messages) {
   $("chat-messages").replaceChildren(...messages.map(messageNode));
   scrollToEnd();
@@ -54,7 +54,7 @@ function addAttachments(files) {
   drawAttachments();
 }
 
-/** Remove pending attachments and text (when switching projects). */
+/** Remove pending attachments and text (when switching analyses). */
 export function resetComposer() {
   attachments.forEach((item) => URL.revokeObjectURL(item.url));
   attachments = [];
@@ -62,18 +62,18 @@ export function resetComposer() {
   $("chat-input").value = "";
 }
 
-async function submit(getProjectId, onProjectUpdated) {
-  const projectId = getProjectId();
+async function submit(getAnalysisId, onAnalysisUpdated) {
+  const analysisId = getAnalysisId();
   const content = $("chat-input").value.trim();
-  if (busy || projectId === null || (!content && attachments.length === 0)) return;
+  if (busy || analysisId === null || (!content && attachments.length === 0)) return;
   busy = true;
   $("chat-send").disabled = true;
   const files = attachments.map((item) => item.file);
   const list = $("chat-messages");
   let answer = null;
-  const stillHere = () => getProjectId() === projectId;
+  const stillHere = () => getAnalysisId() === analysisId;
   try {
-    await sendMessage(projectId, content, files, (event) => {
+    await sendMessage(analysisId, content, files, (event) => {
       if (!stillHere()) return;
       if (event.type === "user") {
         resetComposer();
@@ -84,7 +84,7 @@ async function submit(getProjectId, onProjectUpdated) {
         answer.append(event.text);
       } else if (event.type === "done") {
         answer?.replaceWith(messageNode(event.message));
-        onProjectUpdated(event.project);
+        onAnalysisUpdated(event.analysis);
       } else if (event.type === "error") {
         answer?.remove();
         list.append(el("div", { className: "message error", text: event.message }));
@@ -101,19 +101,19 @@ async function submit(getProjectId, onProjectUpdated) {
 
 /**
  * Wire up the composer.
- * @param {() => number|null} getProjectId - The open project.
- * @param {(project: Object) => void} onProjectUpdated - Called with the project after an answer (name may change).
+ * @param {() => number|null} getAnalysisId - The open analysis.
+ * @param {(analysis: Object) => void} onAnalysisUpdated - Called with the analysis after an answer (name may change).
  */
-export function initChat(getProjectId, onProjectUpdated) {
+export function initChat(getAnalysisId, onAnalysisUpdated) {
   const input = $("chat-input");
   $("chat-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    submit(getProjectId, onProjectUpdated);
+    submit(getAnalysisId, onAnalysisUpdated);
   });
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
-      submit(getProjectId, onProjectUpdated);
+      submit(getAnalysisId, onAnalysisUpdated);
     }
   });
   input.addEventListener("paste", (event) => {

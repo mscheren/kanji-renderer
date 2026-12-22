@@ -24,7 +24,7 @@ class ImageData:
 
     @property
     def sha256(self) -> str:
-        """Hex SHA-256 of the image bytes (detects a re-upload of the same image to a project)."""
+        """Hex SHA-256 of the image bytes (detects a re-upload of the same image to an analysis)."""
         return hashlib.sha256(self.data).hexdigest()
 
     def data_url(self) -> str:

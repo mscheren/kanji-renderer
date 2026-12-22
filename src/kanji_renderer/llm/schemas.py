@@ -30,8 +30,8 @@ class KanjiInfo(BaseModel):
     nanori: list[str] = Field(description="Name readings (nanori) in Hiragana. Empty list if none.")
 
 
-class KanjiAnalysis(BaseModel):
-    """Full analysis of one image."""
+class KanjiRecognition(BaseModel):
+    """Recognition result of one image."""
 
     contains_japanese_kanji: bool = Field(
         description="True only if the image shows Japanese writing that contains at least one Kanji character."
@@ -46,7 +46,7 @@ class KanjiAnalysis(BaseModel):
     )
 
 
-class ProjectTitle(BaseModel):
-    """A short project name."""
+class AnalysisTitle(BaseModel):
+    """A short analysis name."""
 
     title: str = Field(description="Short English title, max. 6 words, no quotes.")

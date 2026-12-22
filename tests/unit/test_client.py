@@ -5,7 +5,7 @@ import openai
 import pytest
 
 from kanji_renderer.llm.client import GeminiClient, LLMError
-from kanji_renderer.llm.schemas import ProjectTitle
+from kanji_renderer.llm.schemas import AnalysisTitle
 
 MESSAGES = [{"role": "user", "content": "Hi"}]
 
@@ -23,19 +23,19 @@ def _status_error(status: int) -> openai.APIStatusError:
 
 
 def test_parse_uses_temperature_zero_and_effort(gemini):
-    completion = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=ProjectTitle(title="T")))])
+    completion = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=AnalysisTitle(title="T")))])
     gemini._client.chat.completions.parse.return_value = completion
-    assert gemini.parse("model", MESSAGES, ProjectTitle, "low") == ProjectTitle(title="T")
+    assert gemini.parse("model", MESSAGES, AnalysisTitle, "low") == AnalysisTitle(title="T")
     kwargs = gemini._client.chat.completions.parse.call_args.kwargs
     assert kwargs["temperature"] == 0
     assert kwargs["reasoning_effort"] == "low"
-    assert kwargs["response_format"] is ProjectTitle
+    assert kwargs["response_format"] is AnalysisTitle
 
 
 def test_parse_omits_effort_when_not_set(gemini):
-    completion = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=ProjectTitle(title="T")))])
+    completion = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=AnalysisTitle(title="T")))])
     gemini._client.chat.completions.parse.return_value = completion
-    gemini.parse("model", MESSAGES, ProjectTitle, None)
+    gemini.parse("model", MESSAGES, AnalysisTitle, None)
     assert gemini._client.chat.completions.parse.call_args.kwargs["reasoning_effort"] is openai.omit
 
 
@@ -43,7 +43,7 @@ def test_parse_without_structured_answer(gemini):
     completion = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=None))])
     gemini._client.chat.completions.parse.return_value = completion
     with pytest.raises(LLMError, match="no usable answer"):
-        gemini.parse("model", MESSAGES, ProjectTitle, None)
+        gemini.parse("model", MESSAGES, AnalysisTitle, None)
 
 
 @pytest.mark.parametrize(
@@ -52,7 +52,7 @@ def test_parse_without_structured_answer(gemini):
 def test_parse_maps_api_errors(gemini, status, message):
     gemini._client.chat.completions.parse.side_effect = _status_error(status)
     with pytest.raises(LLMError, match=message):
-        gemini.parse("model", MESSAGES, ProjectTitle, None)
+        gemini.parse("model", MESSAGES, AnalysisTitle, None)
 
 
 def test_stream_yields_content_pieces(gemini):

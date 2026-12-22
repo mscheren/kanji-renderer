@@ -7,9 +7,9 @@ from kanji_renderer.config import PROJECT_ROOT, ConfigError, load_settings
 ENV_NAMES = (
     "GEMINI_API_KEY",
     "GEMINI_BASE_URL",
-    "GEMINI_MODEL_ANALYSIS",
+    "GEMINI_MODEL_RECOGNITION",
     "GEMINI_MODEL_CHAT",
-    "REASONING_EFFORT_ANALYSIS",
+    "REASONING_EFFORT_RECOGNITION",
     "REASONING_EFFORT_CHAT",
     "DB_PATH",
     "MAX_UPLOAD_MB",
@@ -17,6 +17,8 @@ ENV_NAMES = (
     "JOTOBA_BASE_URL",
     "DICTIONARY_TIMEOUT_SECONDS",
     "DICTIONARY_MAX_KANJI",
+    "GEMINI_MODEL_ANALYSIS",
+    "REASONING_EFFORT_ANALYSIS",
 )
 
 
@@ -32,8 +34,8 @@ def env_file(tmp_path, monkeypatch) -> Path:
 def test_defaults(env_file, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "key")
     settings = load_settings(env_file)
-    assert settings.model_analysis == "gemini-3.5-flash-lite"
-    assert settings.reasoning_effort_analysis == "low"
+    assert settings.model_recognition == "gemini-3.5-flash-lite"
+    assert settings.reasoning_effort_recognition == "low"
     assert settings.db_path == PROJECT_ROOT / "data" / "app.db"
     assert settings.max_upload_bytes == 10 * 1024 * 1024
     assert settings.jotoba_base_url == "https://jotoba.de"
@@ -65,11 +67,25 @@ def test_missing_api_key(env_file):
 
 
 @pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("REASONING_EFFORT_ANALYSIS", "REASONING_EFFORT_RECOGNITION"),
+        ("GEMINI_MODEL_ANALYSIS", "GEMINI_MODEL_RECOGNITION"),
+    ],
+)
+def test_renamed_variable_stops_start(env_file, monkeypatch, old, new):
+    monkeypatch.setenv("GEMINI_API_KEY", "key")
+    monkeypatch.setenv(old, "medium")
+    with pytest.raises(ConfigError, match=f"{old} was renamed to {new}"):
+        load_settings(env_file)
+
+
+@pytest.mark.parametrize(
     ("name", "value", "message"),
     [
         ("MAX_UPLOAD_MB", "ten", "integer"),
         ("CHAT_HISTORY_LIMIT", "0", "positive"),
-        ("REASONING_EFFORT_ANALYSIS", "extreme", "REASONING_EFFORT_ANALYSIS"),
+        ("REASONING_EFFORT_RECOGNITION", "extreme", "REASONING_EFFORT_RECOGNITION"),
         ("JOTOBA_BASE_URL", "jotoba.de", "JOTOBA_BASE_URL"),
         ("DICTIONARY_MAX_KANJI", "-1", "positive"),
     ],
