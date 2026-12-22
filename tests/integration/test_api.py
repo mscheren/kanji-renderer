@@ -4,6 +4,7 @@ import io
 import json
 
 from kanji_renderer.llm.schemas import KanjiAnalysis
+from kanji_renderer.repository import projects
 from tests.fakes import JPEG, PNG, no_kanji_analysis
 
 
@@ -35,7 +36,7 @@ def test_index_page(client):
 
 def test_project_crud(client):
     project_id = _create(client)
-    assert client.get("/api/projects").get_json()["projects"][0]["name"] == "New project"
+    assert client.get("/api/projects").get_json()["projects"][0]["name"] == projects.DEFAULT_NAME
 
     response = client.patch(f"/api/projects/{project_id}", json={"name": "  My   project "})
     assert response.get_json()["project"]["name"] == "My project"
@@ -45,7 +46,7 @@ def test_project_crud(client):
 
     assert client.delete(f"/api/projects/{project_id}").status_code == 204
     assert client.get(f"/api/projects/{project_id}").status_code == 404
-    assert client.get(f"/api/projects/{project_id}").get_json() == {"error": "Project not found."}
+    assert client.get(f"/api/projects/{project_id}").get_json() == {"error": "Analysis not found."}
 
 
 def test_render_upload_renders_kanji_and_infers_name(client, llm):

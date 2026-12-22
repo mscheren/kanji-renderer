@@ -1,9 +1,11 @@
-// App wiring: state, routing (#/projects/<id>), global paste and drop, render upload.
+// App wiring: state, routing (#/analyses/<id>), global paste and drop, render upload.
+// The UI calls a project an "analysis"; the code and the API keep the name "project".
 
 import * as api from "./api.js";
 import { drawMessages, initChat, resetComposer } from "./chat.js";
 import { inlineEdit, showError } from "./dom.js";
 import { drawLoading, drawRender } from "./render.js";
+import { initSidebarResize } from "./resize.js";
 import { drawSidebar } from "./sidebar.js";
 import { pastedImages, pickFiles, setupDropTarget } from "./upload.js";
 
@@ -15,7 +17,7 @@ const currentId = () => state.current?.project.id ?? null;
 
 function redrawSidebar() {
   drawSidebar(state.projects, currentId(), {
-    onOpen: (id) => { location.hash = `#/projects/${id}`; },
+    onOpen: (id) => { location.hash = `#/analyses/${id}`; },
     onRename: rename,
     onDelete: remove,
   });
@@ -49,7 +51,7 @@ async function refreshList() {
 }
 
 async function openFromHash() {
-  const match = location.hash.match(/^#\/projects\/(\d+)$/);
+  const match = location.hash.match(/^#\/analyses\/(\d+)$/);
   const id = match ? Number(match[1]) : null;
   if (id !== null && id === currentId()) {  // already loaded (e.g. project just created by an upload)
     redrawSidebar();
@@ -74,7 +76,7 @@ async function openFromHash() {
 async function createAndOpen() {
   const data = await api.createProject();
   state.projects.unshift(data.project);
-  location.hash = `#/projects/${data.project.id}`;
+  location.hash = `#/analyses/${data.project.id}`;
   return data;
 }
 
@@ -87,7 +89,7 @@ async function rename(id, name) {
 }
 
 async function remove(project) {
-  if (!confirm(`Delete the project "${project.name}" with its image and chat?`)) return;
+  if (!confirm(`Delete the analysis "${project.name}" with its image and chat?`)) return;
   try {
     await api.deleteProject(project.id);
     state.projects = state.projects.filter((p) => p.id !== project.id);
@@ -105,7 +107,7 @@ async function uploadRender(files) {
     return;
   }
   if (uploading) return;
-  if (state.current?.render && !confirm("Replace the current image? Each project holds exactly one render.")) return;
+  if (state.current?.render && !confirm("Replace the current image? Each analysis holds exactly one render.")) return;
   uploading = true;
   try {
     if (state.current === null) {
@@ -157,6 +159,7 @@ function init() {
   window.addEventListener("drop", (event) => event.preventDefault());
   window.addEventListener("hashchange", openFromHash);
   initChat(currentId, updateProject);
+  initSidebarResize();
   refreshList().then(openFromHash).catch((error) => showError(error.message));
 }
 

@@ -3,6 +3,8 @@
 import sqlite3
 from pathlib import Path
 
+from kanji_renderer.repository.projects import update_placeholder_names
+
 SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 
 
@@ -21,10 +23,11 @@ def connect(db_path: Path) -> sqlite3.Connection:
 
 
 def init_db(db_path: Path) -> None:
-    """Create all tables if they do not exist yet (idempotent)."""
+    """Create all tables if they do not exist yet and update stored placeholder names (idempotent)."""
     conn = connect(db_path)
     try:
         conn.executescript(SCHEMA_FILE.read_text(encoding="utf-8"))
+        update_placeholder_names(conn)
         conn.commit()
     finally:
         conn.close()

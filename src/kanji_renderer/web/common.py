@@ -55,7 +55,7 @@ def require_project(project_id: int) -> dict[str, Any]:
     """The project or a 404 response."""
     project = project_repo.get_project(db(), project_id)
     if project is None:
-        abort(404, description="Project not found.")
+        abort(404, description="Analysis not found.")
     return project
 
 

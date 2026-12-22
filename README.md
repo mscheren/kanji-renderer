@@ -18,20 +18,20 @@ uv run kanji-renderer                 # shortcut for: uv run flask --app kanji_r
 uv run kanji-renderer --port 5001     # other options: --host, --debug (auto-reload)
 ```
 
-Open <http://127.0.0.1:5000>. Projects, images and chat messages are stored in the SQLite file set by `DB_PATH`
+Open <http://127.0.0.1:5000>. Analyses, images and chat messages are stored in the SQLite file set by `DB_PATH`
 (default `data/app.db`).
 
 ## Usage
 
-- **Projects**: "New project" in the sidebar. The name is set from the first content until you rename the project
-  yourself (pencil icon or double click): an image with Kanji names the project after its transcribed text (first
+- **Analyses**: "New analysis" in the sidebar. The name is set from the first content until you rename the analysis
+  yourself (pencil icon or double click): an image with Kanji names the analysis after its transcribed text (first
   30 characters, e.g. 往人), any other image after the model's description of it, and a first chat message after an
-  LLM title that includes the Kanji asked about.
+  LLM title that includes the Kanji asked about. In the code and the API an analysis is called a project.
 - **Image render**: drag and drop, paste (Ctrl+V outside the chat input) or select an image (PNG, JPEG, WebP).
-  Each project holds exactly one render; uploading another image replaces it after a confirmation.
-- **Determinism**: the analysis runs with temperature 0 and a fixed JSON schema. A project stores its render, so
-  reopening it always shows the same result; uploading the same image to the same project again keeps that render.
-  Every new image, and the same image in another project, is analysed anew. Images without Japanese Kanji show
+  Each analysis holds exactly one render; uploading another image replaces it after a confirmation.
+- **Determinism**: the analysis runs with temperature 0 and a fixed JSON schema. An analysis stores its render, so
+  reopening it always shows the same result; uploading the same image to the same analysis again keeps that render.
+  Every new image, and the same image in another analysis, is analysed anew. Images without Japanese Kanji show
   exactly `No Kanji found.`
 - **Writing direction**: horizontal text, vertical text (columns top to bottom, right to left) and mixed layouts
   are transcribed in reading order and always displayed as left-to-right lines (one line per row or column).
@@ -39,6 +39,10 @@ Open <http://127.0.0.1:5000>. Projects, images and chat messages are stored in t
   (one request per 10 distinct Kanji, at most `DICTIONARY_MAX_KANJI` per render). If Jotoba has no entry or cannot be
   reached, the model's data is shown instead; the hover box always names its source.
 - **Chat**: ask about the render in English or Japanese. Paste, drop or attach images (up to 4 per message).
+- **Dark mode**: follows the system setting. The sun/moon button next to the app name switches the theme; the choice
+  is kept in the browser, and switching back to the system theme follows the system again.
+- **Sidebar width**: drag the right edge of the sidebar (200 px to 520 px, at most half the window), or focus it
+  with Tab and use the arrow keys. A double click restores the default width. The width is kept in the browser.
 
 ## Development
 

@@ -11,7 +11,7 @@ from kanji_renderer.llm.prompts import CHAT_NO_RENDER, CHAT_SYSTEM
 from kanji_renderer.repository import messages as message_repo
 from kanji_renderer.repository import renders
 
-RENDER_IMAGE_LABEL = "[Project image]"
+RENDER_IMAGE_LABEL = "[Analysed image]"
 
 
 def _image_part(conn: sqlite3.Connection, project_id: int, image_id: int) -> dict[str, Any] | None:

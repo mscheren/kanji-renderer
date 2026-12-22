@@ -1,15 +1,26 @@
+/* Colours: light-dark(light, dark). Without data-theme the system setting decides (color-scheme: light dark);
+   static/js/theme.js sets data-theme to the system setting or the user's choice from the toggle. */
 :root {
-  --bg: #f6f7f9;
-  --panel: #ffffff;
-  --border: #dfe3e8;
-  --text: #1f2933;
-  --muted: #6b7785;
-  --accent: #b3261e;
-  --accent-soft: #fbeceb;
+  color-scheme: light dark;
+  --bg: light-dark(#f6f7f9, #121417);
+  --panel: light-dark(#ffffff, #1b1e23);
+  --border: light-dark(#dfe3e8, #2e333a);
+  --text: light-dark(#1f2933, #e6e9ed);
+  --muted: light-dark(#6b7785, #9aa5b1);
+  --accent: light-dark(#b3261e, #c4372d);
+  --accent-text: light-dark(#b3261e, #f28b82);
+  --accent-soft: light-dark(#fbeceb, #3b1f1e);
+  --kanji: light-dark(#1f2933, #ffffff);
+  --overlay: light-dark(#1f2933, #2a2f36);
+  --overlay-text: #ffffff;
+  --overlay-muted: light-dark(#b8c2cc, #aab4bf);
   --radius: 8px;
   --font: "Segoe UI", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
   --font-jp: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", "MS Gothic", sans-serif;
 }
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 
@@ -24,7 +35,7 @@ body {
 
 /* Sidebar */
 .sidebar {
-  width: 270px;
+  width: var(--sidebar-width, 270px);  /* set by static/js/resize.js */
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -38,7 +49,23 @@ body {
   gap: 12px;
   border-bottom: 1px solid var(--border);
 }
+.sidebar-resizer {
+  flex: 0 0 6px;
+  margin-left: -6px;  /* lies on the sidebar's right edge */
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.sidebar-resizer:hover, .sidebar-resizer:focus-visible, body.resizing .sidebar-resizer {
+  background: var(--accent);
+}
+body.resizing { cursor: col-resize; user-select: none; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brand { font-weight: 600; font-size: 1.1rem; }
+.theme-toggle { display: flex; align-items: center; justify-content: center; padding: 6px; }
+.theme-toggle .icon-sun, :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 .project-list { overflow-y: auto; flex: 1; padding: 8px; }
 .project-item {
   display: flex;
@@ -59,6 +86,7 @@ body {
 .button {
   border: 1px solid var(--border);
   background: var(--panel);
+  color: var(--text);
   border-radius: var(--radius);
   padding: 8px 14px;
   font: inherit;
@@ -111,13 +139,14 @@ body {
   flex-direction: column;
   gap: 18px;
   font-family: var(--font-jp);
+  color: var(--kanji);
 }
 .kanji-line { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-start; }
 .segment { display: flex; flex-direction: column; align-items: center; }
 .segment-text { font-size: 2.2rem; line-height: 1.2; }
 .segment-reading { font-size: 0.9rem; color: var(--muted); min-height: 1.2em; letter-spacing: 0.05em; }
 .kanji { cursor: help; border-radius: 4px; outline: none; }
-.kanji:hover, .kanji:focus { background: var(--accent-soft); color: var(--accent); }
+.kanji:hover, .kanji:focus { background: var(--accent-soft); color: var(--accent-text); }
 .no-kanji { font-size: 1.2rem; color: var(--muted); align-self: center; margin: auto; }
 .loading { display: flex; align-items: center; gap: 12px; color: var(--muted); padding: 20px; }
 .spinner {
@@ -132,8 +161,8 @@ body {
   position: fixed;
   z-index: 10;
   max-width: 320px;
-  background: var(--text);
-  color: #fff;
+  background: var(--overlay);
+  color: var(--overlay-text);
   border-radius: var(--radius);
   padding: 12px 14px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
@@ -143,9 +172,9 @@ body {
 .kanji-tooltip .tooltip-char { font-family: var(--font-jp); font-size: 2.4rem; line-height: 1; }
 .kanji-tooltip .tooltip-meanings { margin: 6px 0 8px; }
 .kanji-tooltip dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; }
-.kanji-tooltip dt { color: #b8c2cc; }
+.kanji-tooltip dt { color: var(--overlay-muted); }
 .kanji-tooltip dd { margin: 0; font-family: var(--font-jp); }
-.kanji-tooltip .tooltip-source { margin-top: 8px; font-size: 0.75rem; color: #b8c2cc; }
+.kanji-tooltip .tooltip-source { margin-top: 8px; font-size: 0.75rem; color: var(--overlay-muted); }
 
 /* Chat */
 .chat { display: flex; flex-direction: column; gap: 12px; }
@@ -160,7 +189,7 @@ body {
 }
 .message.user { align-self: flex-end; background: var(--accent-soft); }
 .message.assistant { align-self: flex-start; background: var(--bg); }
-.message.error { align-self: center; color: var(--accent); background: none; font-size: 0.9rem; }
+.message.error { align-self: center; color: var(--accent-text); background: none; font-size: 0.9rem; }
 .message-images { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .message-images img { max-height: 120px; border-radius: 4px; }
 .chat-form { display: flex; flex-direction: column; gap: 8px; }
@@ -172,6 +201,8 @@ body {
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
   resize: vertical;
 }
 .attachments { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -180,7 +211,7 @@ body {
 .attachment button {
   position: absolute; top: -6px; right: -6px;
   width: 20px; height: 20px; border-radius: 50%;
-  border: none; background: var(--text); color: #fff; cursor: pointer; font-size: 0.7rem;
+  border: none; background: var(--overlay); color: var(--overlay-text); cursor: pointer; font-size: 0.7rem;
 }
 
 /* Toast */

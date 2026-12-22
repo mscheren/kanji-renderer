@@ -3,7 +3,7 @@
 import sqlite3
 from typing import Any
 
-DEFAULT_NAME = "New project"
+DEFAULT_NAME = "New analysis"  # shown in the UI, where projects are called analyses
 MAX_NAME_LENGTH = 80
 
 
@@ -33,6 +33,18 @@ def create_project(conn: sqlite3.Connection) -> int:
     if cursor.lastrowid is None:
         raise RuntimeError("INSERT into projects returned no id")
     return cursor.lastrowid
+
+
+def update_placeholder_names(conn: sqlite3.Connection) -> int:
+    """Give projects that still have a placeholder name the current DEFAULT_NAME (after the placeholder changed).
+
+    Returns:
+        The number of renamed projects.
+    """
+    cursor = conn.execute(
+        "UPDATE projects SET name = ? WHERE name_source = 'default' AND name <> ?", (DEFAULT_NAME, DEFAULT_NAME)
+    )
+    return cursor.rowcount
 
 
 def rename_project(conn: sqlite3.Connection, project_id: int, name: str) -> bool:

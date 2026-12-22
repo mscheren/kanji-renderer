@@ -1,3 +1,4 @@
+from kanji_renderer.db import init_db
 from kanji_renderer.images import validate_image
 from kanji_renderer.repository import messages, projects, renders
 from tests.fakes import JPEG, PNG
@@ -26,6 +27,17 @@ def test_project_lifecycle(conn):
     assert not projects.delete_project(conn, first)
     assert not projects.rename_project(conn, first, "x")
     assert not projects.needs_name(conn, first)
+
+
+def test_init_db_updates_old_placeholder_names(conn, settings):
+    old = conn.execute("INSERT INTO projects (name) VALUES ('New project')").lastrowid
+    user = projects.create_project(conn)
+    projects.rename_project(conn, user, "New project")
+    conn.commit()
+    init_db(settings.db_path)
+    assert projects.get_project(conn, old)["name"] == projects.DEFAULT_NAME
+    assert projects.get_project(conn, user)["name"] == "New project"  # a user's name is never changed
+    assert projects.update_placeholder_names(conn) == 0
 
 
 def test_images_are_scoped_to_their_project(conn):

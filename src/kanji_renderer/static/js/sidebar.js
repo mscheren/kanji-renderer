@@ -1,9 +1,9 @@
-// Project list in the sidebar with inline rename and delete.
+// Analysis list in the sidebar (called projects in the code and API) with inline rename and delete.
 
 import { el, inlineEdit } from "./dom.js";
 
 /**
- * Draw the project list.
+ * Draw the analysis list.
  * @param {Object[]} projects - Projects from the API.
  * @param {number|null} activeId - The open project.
  * @param {{onOpen: (id) => void, onRename: (id, name) => void, onDelete: (project) => void}} handlers
@@ -11,7 +11,7 @@ import { el, inlineEdit } from "./dom.js";
 export function drawSidebar(projects, activeId, handlers) {
   const list = document.getElementById("project-list");
   if (projects.length === 0) {
-    list.replaceChildren(el("p", { className: "hint", text: "No projects yet." }));
+    list.replaceChildren(el("p", { className: "hint", text: "No analyses yet." }));
     return;
   }
   list.replaceChildren(...projects.map((project) => {

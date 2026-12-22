@@ -18,7 +18,7 @@ Transcription rules:
 Always return a short English title naming the specific content of the image (e.g. "Red bicycle on a street",
 "Chinese menu board"). Never use generic phrases such as "Image with Japanese text"."""
 
-TITLE_SYSTEM = """Create a short English title (max. 6 words) for a study project in a Japanese Kanji learning app,
+TITLE_SYSTEM = """Create a short English title (max. 6 words) for an analysis in a Japanese Kanji learning app,
 based on the user's first message. If the message names Japanese words or Kanji, put them in the title
 (e.g. "駅 meaning"). Never use generic phrases such as "Kanji question". Return only the title."""
 
@@ -32,7 +32,7 @@ their readings, meanings, grammar and usage.
 - Use plain text without Markdown formatting.
 - If the user attaches further images, take them into account.
 
-Analysis of the project image (JSON):
+Analysis result of the image (JSON):
 {analysis}"""
 
-CHAT_NO_RENDER = "No image has been analysed in this project yet."
+CHAT_NO_RENDER = "No image has been uploaded to this analysis yet."
