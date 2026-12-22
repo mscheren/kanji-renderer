@@ -1,0 +1,62 @@
+"""Render upload (main.js, upload.js, render.js) and the Kanji hover box (tooltip.js)."""
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from kanji_renderer.llm.schemas import KanjiRecognition
+from tests.e2e.conftest import KANJI_IMAGE, RENDERED
+from tests.fakes import no_kanji_recognition
+
+pytestmark = pytest.mark.e2e
+
+
+def test_upload_renders_kanji_with_katakana_readings(page: Page, app_url, upload):
+    page.goto(app_url)
+    upload()
+    expect(page.locator(".segment-text")).to_have_text(["日本語", "を", "勉強", "します", "。"])
+    expect(page.locator(".segment-reading")).to_have_text(["ニホンゴ", "ヲ", "ベンキョウ", "シマス", ""])
+    # the analysis is named after the transcribed text and listed in the sidebar
+    expect(page.locator("#analysis-title")).to_have_text("日本語を勉強します。")
+    expect(page.locator(".analysis-item .name")).to_have_text(["日本語を勉強します。"])
+    assert page.url.endswith("#/analyses/1")
+
+
+@pytest.mark.parametrize("kind", ["paste", "drop"])
+def test_paste_and_drop_upload(page: Page, app_url, dispatch_files, kind):
+    page.goto(app_url)
+    dispatch_files("body" if kind == "paste" else "#empty-dropzone", kind)
+    page.wait_for_selector(RENDERED)
+    expect(page.locator(".kanji").first).to_have_text("日")
+
+
+def test_image_without_kanji(page: Page, app_url, upload, llm):
+    llm.responses[KanjiRecognition] = no_kanji_recognition
+    page.goto(app_url)
+    upload()
+    expect(page.locator(".no-kanji")).to_have_text("No Kanji found.")
+
+
+def test_hover_box_shows_meanings_readings_and_source(page: Page, app_url, upload):
+    page.goto(app_url)
+    upload()
+    page.locator(".kanji", has_text="日").hover()
+    tooltip = page.locator("#kanji-tooltip")
+    expect(tooltip).to_be_visible()
+    expect(tooltip).to_contain_text("day, sun")
+    expect(tooltip).to_contain_text("ニチ、ジツ")
+    expect(tooltip).to_contain_text("Source: Jotoba")
+    page.mouse.move(0, 0)
+    expect(tooltip).to_be_hidden()
+
+
+def test_replacing_the_image_asks_first(page: Page, app_url, upload, llm):
+    page.goto(app_url)
+    upload()
+    messages = []
+    page.once("dialog", lambda dialog: (messages.append(dialog.message), dialog.dismiss()))
+    with page.expect_file_chooser() as chooser:
+        page.click("text=Replace image")
+    chooser.value.set_files(KANJI_IMAGE)
+    expect(page.locator(".kanji-box")).to_be_visible()
+    assert messages == ["Replace the current image? Each analysis holds exactly one render."]
+    assert llm.kinds() == ["parse:KanjiRecognition"]  # dismissed: no second recognition

@@ -1,6 +1,7 @@
 // Analysis list in the sidebar with inline rename and delete.
 
 import { el, inlineEdit } from "./dom.js";
+import { icon } from "./icons.js";
 
 /**
  * Draw the analysis list.
@@ -23,11 +24,13 @@ export function drawSidebar(analyses, activeId, handlers) {
     };
     name.addEventListener("dblclick", rename);
     const actions = el("span", { className: "actions" }, [
-      el("button", { className: "icon-button", text: "\u270E",
-        attrs: { type: "button", title: "Rename", "aria-label": `Rename ${analysis.name}` }, on: { click: rename } }),
-      el("button", { className: "icon-button", text: "\u2715",
+      el("button", { className: "icon-button",
+        attrs: { type: "button", title: "Rename", "aria-label": `Rename ${analysis.name}` }, on: { click: rename } },
+      [icon("pencil")]),
+      el("button", { className: "icon-button",
         attrs: { type: "button", title: "Delete", "aria-label": `Delete ${analysis.name}` },
-        on: { click: (event) => { event.stopPropagation(); handlers.onDelete(analysis); } } }),
+        on: { click: (event) => { event.stopPropagation(); handlers.onDelete(analysis); } } },
+      [icon("close")]),
     ]);
     return el("div", {
       className: `analysis-item${analysis.id === activeId ? " active" : ""}`,

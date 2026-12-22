@@ -24,6 +24,8 @@ dev = [
     "pylint>=3.3",
     "bandit>=1.8",
     "pre-commit>=4.0",
+    "playwright>=1.66.1",
+    "pytest-playwright>=0.10.0",
 ]
 
 [build-system]
@@ -66,5 +68,9 @@ exclude_dirs = ["tests", ".venv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=kanji_renderer --cov-report=term-missing"
-markers = ["live: tests against the real Gemini API (only with RUN_LIVE_TESTS=1)"]
+# Browser tests are deselected by default (they need Chromium); run them with: uv run pytest -m e2e
+addopts = "--cov=kanji_renderer --cov-report=term-missing -m 'not e2e'"
+markers = [
+    "live: tests against the real Gemini API (only with RUN_LIVE_TESTS=1)",
+    "e2e: browser tests with Playwright and Chromium (run with -m e2e)",
+]

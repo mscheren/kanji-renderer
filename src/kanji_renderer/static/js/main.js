@@ -3,6 +3,7 @@
 import * as api from "./api.js";
 import { drawMessages, initChat, resetComposer } from "./chat.js";
 import { inlineEdit, showError } from "./dom.js";
+import { fillIcons } from "./icons.js";
 import { drawLoading, drawRender } from "./render.js";
 import { initSidebarResize } from "./resize.js";
 import { drawSidebar } from "./sidebar.js";
@@ -134,6 +135,7 @@ function selectRenderFile() {
 }
 
 function init() {
+  fillIcons();
   $("new-analysis").addEventListener("click", () => createAndOpen().catch((error) => showError(error.message)));
   const renameCurrent = async () => {
     const value = await inlineEdit($("analysis-title"), state.current.analysis.name);

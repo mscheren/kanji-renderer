@@ -63,7 +63,6 @@ body {
 body.resizing { cursor: col-resize; user-select: none; }
 .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brand { font-weight: 600; font-size: 1.1rem; }
-.theme-toggle { display: flex; align-items: center; justify-content: center; padding: 6px; }
 .theme-toggle .icon-sun, :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 .analysis-list { overflow-y: auto; flex: 1; padding: 8px; }
@@ -95,14 +94,17 @@ body.resizing { cursor: col-resize; user-select: none; }
 .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .button:disabled { opacity: 0.5; cursor: default; }
 .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   background: none;
   cursor: pointer;
   color: var(--muted);
-  font-size: 1rem;
-  padding: 4px 6px;
+  padding: 5px;
   border-radius: 4px;
 }
+.icon { width: 18px; height: 18px; flex-shrink: 0; }  /* static/js/icons.js */
 .icon-button:hover { background: var(--border); color: var(--text); }
 
 /* Main */
@@ -194,7 +196,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 .message-images img { max-height: 120px; border-radius: 4px; }
 .chat-form { display: flex; flex-direction: column; gap: 8px; }
 .composer { display: flex; gap: 8px; align-items: flex-end; }
-.attach-button { display: flex; align-items: center; justify-content: center; height: 38px; padding: 0 8px; }
+.attach-button { height: 38px; padding: 0 8px; }
+.attach-button .icon { width: 20px; height: 20px; }
 .composer textarea {
   flex: 1;
   font: inherit;
@@ -210,9 +213,11 @@ body.resizing { cursor: col-resize; user-select: none; }
 .attachment img { height: 64px; border-radius: 4px; border: 1px solid var(--border); }
 .attachment button {
   position: absolute; top: -6px; right: -6px;
-  width: 20px; height: 20px; border-radius: 50%;
-  border: none; background: var(--overlay); color: var(--overlay-text); cursor: pointer; font-size: 0.7rem;
+  display: flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; padding: 0; border-radius: 50%;
+  border: none; background: var(--overlay); color: var(--overlay-text); cursor: pointer;
 }
+.attachment button .icon { width: 12px; height: 12px; stroke-width: 2.5; }
 
 /* Toast */
 .toast {

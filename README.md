@@ -53,10 +53,15 @@ Open <http://127.0.0.1:5000>. Analyses, images and chat messages are stored in t
 ```bash
 uv run pytest                      # unit and integration tests with coverage (fake LLM, no API calls)
 RUN_LIVE_TESTS=1 uv run pytest -m live --no-cov   # smoke tests against the real Gemini and Jotoba APIs
+uv run pytest -m e2e --no-cov      # browser tests (Playwright, headless Chromium, fake LLM, no API calls)
 uv run --with pillow python scripts/make_test_fixtures.py   # regenerate the sample images in tests/fixtures
 uv run ruff format && uv run ruff check
 uv run mypy src && uv run pylint src && uv run bandit -c pyproject.toml -r src
 ```
+
+The browser tests need Chromium once: `uv run playwright install chromium`. On a bare Linux/WSL system Chromium
+also needs the system library libnss3 (`sudo apt-get install -y libnss3`).
+Add `--headed` to watch a run, or `--screenshot on --output <dir>` to keep a screenshot per test.
 
 ## Structure
 

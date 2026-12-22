@@ -2,6 +2,7 @@
 
 import { sendMessage } from "./api.js";
 import { el, showError } from "./dom.js";
+import { icon } from "./icons.js";
 import { pastedImages, pickFiles, setupDropTarget } from "./upload.js";
 
 const MAX_ATTACHMENTS = 4;
@@ -32,8 +33,8 @@ export function drawMessages(messages) {
 function drawAttachments() {
   $("chat-attachments").replaceChildren(...attachments.map((item, index) => el("div", { className: "attachment" }, [
     el("img", { attrs: { src: item.url, alt: item.file.name } }),
-    el("button", { text: "x", attrs: { type: "button", "aria-label": "Remove image" },
-      on: { click: () => removeAttachment(index) } }),
+    el("button", { attrs: { type: "button", title: "Remove image", "aria-label": "Remove image" },
+      on: { click: () => removeAttachment(index) } }, [icon("close")]),
   ])));
 }
 
