@@ -1,0 +1,49 @@
+"""Structured-output schemas the model must follow. Field descriptions are part of the prompt."""
+
+from pydantic import BaseModel, Field
+
+
+class Segment(BaseModel):
+    """A word or punctuation mark as written in the image."""
+
+    text: str = Field(description="The word exactly as written in the image (Kanji, Kana, punctuation).")
+    reading: str = Field(
+        description="Reading of this word as used in this context, written in Katakana. Empty for punctuation."
+    )
+
+
+class Line(BaseModel):
+    """One line of text in reading order."""
+
+    segments: list[Segment]
+
+
+class KanjiInfo(BaseModel):
+    """Dictionary information for one distinct Kanji character."""
+
+    character: str = Field(description="The single Kanji character.")
+    meanings: list[str] = Field(description="English meanings of the character, most common first.")
+    onyomi: list[str] = Field(description="All on'yomi readings in Katakana. Empty list if none.")
+    kunyomi: list[str] = Field(
+        description="All kun'yomi readings in Hiragana, okurigana separated by a dot (e.g. た.べる). Empty if none."
+    )
+    nanori: list[str] = Field(description="Name readings (nanori) in Hiragana. Empty list if none.")
+
+
+class KanjiAnalysis(BaseModel):
+    """Full analysis of one image."""
+
+    contains_japanese_kanji: bool = Field(
+        description="True only if the image shows Japanese writing that contains at least one Kanji character."
+    )
+    title: str = Field(description="Short English title (max. 6 words) describing what the image shows.")
+    lines: list[Line] = Field(description="All Japanese text lines in reading order. Empty if no Kanji.")
+    kanji: list[KanjiInfo] = Field(
+        description="One entry per distinct Kanji character appearing in the text, in order of first appearance."
+    )
+
+
+class ProjectTitle(BaseModel):
+    """A short project name."""
+
+    title: str = Field(description="Short English title, max. 6 words, no quotes.")

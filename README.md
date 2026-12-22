@@ -1,0 +1,72 @@
+# Kanji Renderer
+
+Local Flask web app: upload an image, Gemini detects Japanese Kanji writing and the app renders the characters with
+their Katakana reading below. Hovering a Kanji shows its meaning and all of its readings. A chat below the render
+answers questions about the image (English or Japanese, image attachments supported).
+
+## Setup
+
+```bash
+cp .env.example .env   # then set GEMINI_API_KEY
+uv sync
+```
+
+## Run
+
+```bash
+uv run kanji-renderer                 # shortcut for: uv run flask --app kanji_renderer run
+uv run kanji-renderer --port 5001     # other options: --host, --debug (auto-reload)
+```
+
+Open <http://127.0.0.1:5000>. Projects, images and chat messages are stored in the SQLite file set by `DB_PATH`
+(default `data/app.db`).
+
+## Usage
+
+- **Projects**: "New project" in the sidebar. The name is inferred by the LLM from the first content (image analysis
+  or first chat message) until you rename the project yourself (pencil icon or double click).
+- **Image render**: drag and drop, paste (Ctrl+V outside the chat input) or select an image (PNG, JPEG, WebP).
+  Each project holds exactly one render; uploading another image replaces it after a confirmation.
+- **Determinism**: the analysis runs with temperature 0 and a fixed JSON schema. A project stores its render, so
+  reopening it always shows the same result; uploading the same image to the same project again keeps that render.
+  Every new image, and the same image in another project, is analysed anew. Images without Japanese Kanji show
+  exactly `No Kanji found.`
+- **Writing direction**: horizontal text, vertical text (columns top to bottom, right to left) and mixed layouts
+  are transcribed in reading order and always displayed as left-to-right lines (one line per row or column).
+- **Kanji details (hover box)**: meanings, on'yomi and kun'yomi come from the [Jotoba](https://jotoba.de) dictionary
+  (one request per 10 distinct Kanji, at most `DICTIONARY_MAX_KANJI` per render). If Jotoba has no entry or cannot be
+  reached, the model's data is shown instead; the hover box always names its source.
+- **Chat**: ask about the render in English or Japanese. Paste, drop or attach images (up to 4 per message).
+
+## Development
+
+```bash
+uv run pytest                      # unit and integration tests with coverage (fake LLM, no API calls)
+RUN_LIVE_TESTS=1 uv run pytest -m live --no-cov   # smoke tests against the real Gemini and Jotoba APIs
+uv run --with pillow python scripts/make_test_fixtures.py   # regenerate the sample images in tests/fixtures
+uv run ruff format && uv run ruff check
+uv run mypy src && uv run pylint src && uv run bandit -c pyproject.toml -r src
+```
+
+## Structure
+
+| Path | Purpose |
+| --- | --- |
+| `src/kanji_renderer/config.py` | Settings from `.env`, validated at startup |
+| `src/kanji_renderer/cli.py` | `kanji-renderer` console command |
+| `src/kanji_renderer/db.py`, `schema.sql` | SQLite connection and schema |
+| `src/kanji_renderer/repository/` | Data access for projects, images and renders, chat messages |
+| `src/kanji_renderer/images.py` | Upload validation (magic bytes, size) |
+| `src/kanji_renderer/kana.py` | Kana and Kanji character helpers |
+| `src/kanji_renderer/dictionary/` | Jotoba Kanji dictionary client |
+| `src/kanji_renderer/llm/` | Gemini client, prompts, response schemas (fake client: `tests/fakes.py`) |
+| `src/kanji_renderer/services/` | Image analysis, dictionary data, title inference, chat |
+| `src/kanji_renderer/web/` | Flask blueprints (page, projects, render, chat) |
+| `src/kanji_renderer/templates/`, `static/` | Single page UI (vanilla JavaScript modules) |
+
+## Data Sources and Licences
+
+Kanji details are retrieved from [Jotoba](https://jotoba.de) (free, non-commercial; its terms allow "normal use by apps
+and scripts at a moderate pace"). The data is KANJIDIC2 of the
+[Electronic Dictionary Research and Development Group](https://www.edrdg.org/edrdg/licence.html), used under
+CC BY-SA 4.0 in conformance with the group's licence.

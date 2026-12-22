@@ -1,0 +1,76 @@
+// JSON API client. Every function throws an Error with a user-readable message on failure.
+
+async function request(method, url, body) {
+  const options = { method, headers: {} };
+  if (body instanceof FormData) {
+    options.body = body;
+  } else if (body !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(url, options);
+  if (!response.ok) throw new Error(await errorMessage(response));
+  return response.status === 204 ? null : response;
+}
+
+async function errorMessage(response) {
+  try {
+    const data = await response.json();
+    return data.error || `Request failed (${response.status}).`;
+  } catch {
+    return `Request failed (${response.status}).`;
+  }
+}
+
+export async function listProjects() {
+  return (await (await request("GET", "/api/projects")).json()).projects;
+}
+
+export async function createProject() {
+  return (await request("POST", "/api/projects")).json();
+}
+
+export async function getProject(id) {
+  return (await request("GET", `/api/projects/${id}`)).json();
+}
+
+export async function renameProject(id, name) {
+  return (await (await request("PATCH", `/api/projects/${id}`, { name })).json()).project;
+}
+
+export async function deleteProject(id) {
+  await request("DELETE", `/api/projects/${id}`);
+}
+
+export async function uploadRender(id, file) {
+  const form = new FormData();
+  form.append("image", file);
+  return (await request("POST", `/api/projects/${id}/render`, form)).json();
+}
+
+/**
+ * Send a chat message and call onEvent for every NDJSON event of the streamed answer.
+ * @param {number} id - Project id.
+ * @param {string} content - Message text.
+ * @param {File[]} files - Image attachments.
+ * @param {(event: Object) => void} onEvent
+ */
+export async function sendMessage(id, content, files, onEvent) {
+  const form = new FormData();
+  form.append("content", content);
+  for (const file of files) form.append("images", file);
+  const response = await request("POST", `/api/projects/${id}/messages`, form);
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    const lines = buffer.split("\n");
+    buffer = lines.pop();
+    for (const line of lines) {
+      if (line.trim()) onEvent(JSON.parse(line));
+    }
+  }
+  if (buffer.trim()) onEvent(JSON.parse(buffer));
+}

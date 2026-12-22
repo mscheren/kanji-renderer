@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanji Renderer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="brand">Kanji Renderer</span>
+      <button type="button" id="new-project" class="button primary">New project</button>
+    </div>
+    <nav id="project-list" class="project-list" aria-label="Projects"></nav>
+  </aside>
+
+  <main class="main">
+    <section id="empty-state" class="empty-state">
+      <h1>Kanji Renderer</h1>
+      <p>Create a project or drop, paste or select an image to start a new one.</p>
+      <div class="dropzone" id="empty-dropzone" tabindex="0" role="button">
+        <p>Drop an image here, paste it (Ctrl+V) or click to select</p>
+        <p class="hint">PNG, JPEG or WebP</p>
+      </div>
+    </section>
+
+    <section id="project-view" class="project-view" hidden>
+      <header class="project-header">
+        <h1 id="project-title" class="project-title" title="Double click to rename"></h1>
+        <button type="button" id="rename-project" class="icon-button" title="Rename project"
+                aria-label="Rename project">&#9998;</button>
+      </header>
+
+      <section class="card" aria-label="Image render">
+        <div id="render-area"></div>
+      </section>
+
+      <section class="card chat" aria-label="Chat">
+        <div id="chat-messages" class="chat-messages"></div>
+        <form id="chat-form" class="chat-form">
+          <div id="chat-attachments" class="attachments"></div>
+          <div class="composer">
+            <button type="button" id="chat-attach" class="icon-button" title="Attach images"
+                    aria-label="Attach images">&#128206;</button>
+            <textarea id="chat-input" rows="2"
+                      placeholder="Ask in English or Japanese (Enter to send, Shift+Enter for a new line)"
+            ></textarea>
+            <button type="submit" id="chat-send" class="button primary">Send</button>
+          </div>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <input type="file" id="file-render" accept="image/png,image/jpeg,image/webp" hidden>
+  <input type="file" id="file-chat" accept="image/png,image/jpeg,image/webp" multiple hidden>
+  <div id="kanji-tooltip" class="kanji-tooltip" role="tooltip" hidden></div>
+  <div id="toast" class="toast" role="alert" hidden></div>
+</body>
+</html>
