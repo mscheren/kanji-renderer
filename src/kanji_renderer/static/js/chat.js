@@ -25,12 +25,7 @@ function scrollToEnd() {
 
 /** Draw the full history of a project. */
 export function drawMessages(messages) {
-  const list = $("chat-messages");
-  if (messages.length === 0) {
-    list.replaceChildren(el("p", { className: "chat-empty", text: "Ask a question about the image." }));
-  } else {
-    list.replaceChildren(...messages.map(messageNode));
-  }
+  $("chat-messages").replaceChildren(...messages.map(messageNode));
   scrollToEnd();
 }
 
@@ -82,7 +77,6 @@ async function submit(getProjectId, onProjectUpdated) {
       if (!stillHere()) return;
       if (event.type === "user") {
         resetComposer();
-        list.querySelector(".chat-empty")?.remove();
         list.append(messageNode(event.message));
         answer = messageNode({ role: "assistant", content: "" });
         list.append(answer);

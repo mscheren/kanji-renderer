@@ -8,7 +8,7 @@ from tests.fakes import JPEG, PNG, FakeDictionary, FakeLLMClient, kanji_analysis
 def test_normalize_kanji_result():
     result = normalize(kanji_analysis())
     assert result["status"] == "kanji"
-    assert result["title"] == "Studying Japanese"
+    assert result["title"] == "日本語を勉強します。"  # transcribed text, not the model title
     # empty segments and lines are dropped, readings forced to Katakana
     assert result["lines"] == [
         [
@@ -68,7 +68,7 @@ def test_set_project_render_stores_render_and_name(conn, settings):
     render = renders.get_render(conn, project_id)
     assert render["sha256"] == image.sha256
     assert render["result"]["status"] == "kanji"
-    assert projects.get_project(conn, project_id)["name"] == "Studying Japanese"
+    assert projects.get_project(conn, project_id)["name"] == "日本語を勉強します。"
 
 
 def test_same_image_in_same_project_keeps_render(conn, settings):

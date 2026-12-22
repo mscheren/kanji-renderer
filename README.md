@@ -23,8 +23,10 @@ Open <http://127.0.0.1:5000>. Projects, images and chat messages are stored in t
 
 ## Usage
 
-- **Projects**: "New project" in the sidebar. The name is inferred by the LLM from the first content (image analysis
-  or first chat message) until you rename the project yourself (pencil icon or double click).
+- **Projects**: "New project" in the sidebar. The name is set from the first content until you rename the project
+  yourself (pencil icon or double click): an image with Kanji names the project after its transcribed text (first
+  30 characters, e.g. 往人), any other image after the model's description of it, and a first chat message after an
+  LLM title that includes the Kanji asked about.
 - **Image render**: drag and drop, paste (Ctrl+V outside the chat input) or select an image (PNG, JPEG, WebP).
   Each project holds exactly one render; uploading another image replaces it after a confirmation.
 - **Determinism**: the analysis runs with temperature 0 and a fixed JSON schema. A project stores its render, so

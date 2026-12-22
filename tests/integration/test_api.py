@@ -57,7 +57,7 @@ def test_render_upload_renders_kanji_and_infers_name(client, llm):
     assert set(render["kanji"]) == {"日", "本", "語", "勉"}
     assert render["kanji"]["日"]["source"] == "dictionary"
     assert render["kanji"]["語"]["source"] == "model"
-    assert data["project"]["name"] == "Studying Japanese"
+    assert data["project"]["name"] == "日本語を勉強します。"
     assert data["project"]["has_render"] is True
 
     image = client.get(render["image_url"])
@@ -145,7 +145,7 @@ def test_chat_after_render_does_not_rename(client, llm):
     project_id = _create(client)
     _upload(client, project_id)
     _, events = _chat(client, project_id, "Explain 勉強")
-    assert events[-1]["project"]["name"] == "Studying Japanese"
+    assert events[-1]["project"]["name"] == "日本語を勉強します。"
     assert "parse:ProjectTitle" not in llm.kinds()
 
 

@@ -12,12 +12,28 @@ from kanji_renderer.repository import projects
 logger = logging.getLogger(__name__)
 
 QUOTES = "\"'`「」『』"
+TEXT_TITLE_LENGTH = 30  # characters of the transcription used as the name of a project with Kanji
 
 
 def clean_title(raw: str) -> str | None:
     """Collapse whitespace, strip quotes and cut to the maximum length. None if nothing usable is left."""
     title = " ".join(raw.split()).strip(QUOTES + " .")
     return title[: projects.MAX_NAME_LENGTH].strip() or None
+
+
+def text_title(lines: list[list[dict[str, str]]]) -> str:
+    """Name a project after its transcribed text: lines joined by spaces, cut to TEXT_TITLE_LENGTH characters.
+
+    Args:
+        lines: Render lines, each a list of segments with a "text" key.
+
+    Returns:
+        The text, with an ellipsis if it was cut (e.g. "往人" or "日本語を勉強します 毎日練習する…").
+    """
+    text = " ".join("".join(segment["text"] for segment in line) for line in lines).strip()
+    if len(text) <= TEXT_TITLE_LENGTH:
+        return text
+    return text[:TEXT_TITLE_LENGTH].rstrip() + "…"
 
 
 def apply_title(conn: sqlite3.Connection, project_id: int, raw_title: str) -> bool:

@@ -150,7 +150,7 @@ body {
 /* Chat */
 .chat { display: flex; flex-direction: column; gap: 12px; }
 .chat-messages { display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; }
-.chat-empty { color: var(--muted); text-align: center; padding: 12px; }
+.chat-messages:empty, .attachments:empty { display: none; }
 .message {
   max-width: 80%;
   padding: 10px 14px;
@@ -165,6 +165,7 @@ body {
 .message-images img { max-height: 120px; border-radius: 4px; }
 .chat-form { display: flex; flex-direction: column; gap: 8px; }
 .composer { display: flex; gap: 8px; align-items: flex-end; }
+.attach-button { display: flex; align-items: center; justify-content: center; height: 38px; padding: 0 8px; }
 .composer textarea {
   flex: 1;
   font: inherit;

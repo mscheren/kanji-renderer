@@ -1,7 +1,13 @@
 import pytest
 
 from kanji_renderer.repository import projects
-from kanji_renderer.services.titles import apply_title, clean_title, infer_title_from_message
+from kanji_renderer.services.titles import (
+    TEXT_TITLE_LENGTH,
+    apply_title,
+    clean_title,
+    infer_title_from_message,
+    text_title,
+)
 from tests.fakes import FakeLLMClient
 
 
@@ -54,3 +60,17 @@ def test_infer_title_failure_keeps_placeholder(conn, settings):
     project_id = projects.create_project(conn)
     assert not infer_title_from_message(conn, llm, settings, project_id, "Hello")
     assert projects.get_project(conn, project_id)["name"] == projects.DEFAULT_NAME
+
+
+def _lines(*texts):
+    return [[{"text": text, "reading": ""}] for text in texts]
+
+
+def test_text_title_uses_transcribed_text():
+    assert text_title(_lines("往人")) == "往人"
+    assert text_title(_lines("日本語の勉強", "毎日練習する")) == "日本語の勉強 毎日練習する"
+
+
+def test_text_title_cuts_long_text():
+    title = text_title(_lines("漢" * 40))
+    assert title == "漢" * TEXT_TITLE_LENGTH + "…"

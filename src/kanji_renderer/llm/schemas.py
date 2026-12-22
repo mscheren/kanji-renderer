@@ -36,7 +36,10 @@ class KanjiAnalysis(BaseModel):
     contains_japanese_kanji: bool = Field(
         description="True only if the image shows Japanese writing that contains at least one Kanji character."
     )
-    title: str = Field(description="Short English title (max. 6 words) describing what the image shows.")
+    title: str = Field(
+        description="Short English title (max. 6 words) naming the specific content of the image, never a generic "
+        "phrase such as 'Image with Japanese text'."
+    )
     lines: list[Line] = Field(description="All Japanese text lines in reading order. Empty if no Kanji.")
     kanji: list[KanjiInfo] = Field(
         description="One entry per distinct Kanji character appearing in the text, in order of first appearance."

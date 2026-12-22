@@ -1,8 +1,8 @@
 """Image analysis: Gemini call, deterministic post-processing, and storing the result as the project render.
 
 The render result has a fixed shape:
-    {"status": "no_kanji", "message": "No Kanji found.", "title": str}
-    {"status": "kanji", "title": str,
+    {"status": "no_kanji", "message": "No Kanji found.", "title": str}  # title: the model's image description
+    {"status": "kanji", "title": str,  # title: the start of the transcribed text
      "lines": [[{"text": str, "reading": str}, ...], ...],
      "kanji": {char: {"meanings": [...], "onyomi": [...], "kunyomi": [...], "nanori": [...]}}}
 """
@@ -21,7 +21,7 @@ from kanji_renderer.llm.prompts import ANALYSIS_SYSTEM
 from kanji_renderer.llm.schemas import KanjiAnalysis
 from kanji_renderer.repository import projects, renders
 from kanji_renderer.services.kanji_info import add_dictionary_data
-from kanji_renderer.services.titles import apply_title
+from kanji_renderer.services.titles import apply_title, text_title
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +47,9 @@ def normalize(analysis: KanjiAnalysis) -> dict[str, Any]:
 
     The result is "no_kanji" unless the model says so *and* the transcription contains at least one Kanji.
     Segment readings and on'yomi are forced to Katakana, malformed dictionary readings are dropped, and
-    dictionary entries are kept only for Kanji that occur in the text.
+    dictionary entries are kept only for Kanji that occur in the text. A result with Kanji is titled with its
+    transcribed text, so the project name is specific to the image; the model's description is only used
+    for images without Kanji.
     """
     title = " ".join(analysis.title.split())
     lines = [
@@ -72,7 +74,7 @@ def normalize(analysis: KanjiAnalysis) -> dict[str, Any]:
     missing = used - kanji.keys()
     if missing:
         logger.warning("Model returned no dictionary entry for %d Kanji: %s", len(missing), "".join(sorted(missing)))
-    return {"status": "kanji", "title": title, "lines": lines, "kanji": kanji}
+    return {"status": "kanji", "title": text_title(lines), "lines": lines, "kanji": kanji}
 
 
 def analyze_image(llm: LLMClient, dictionary: KanjiDictionary, settings: Settings, image: ImageData) -> dict[str, Any]:
