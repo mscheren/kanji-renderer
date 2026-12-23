@@ -1,11 +1,15 @@
 // App wiring: state, routing (#/analyses/<id>), global paste and drop, render upload.
 
 import * as api from "./api.js";
+import { initBack } from "./back.js";
 import { drawMessages, initChat, resetComposer } from "./chat.js";
 import { inlineEdit, showError } from "./dom.js";
+import { closeDrawer, initDrawer } from "./drawer.js";
 import { fillIcons } from "./icons.js";
+import { chooseImages, sourceButtons, takePhoto } from "./image-source.js";
 import { drawLoading, drawRender } from "./render.js";
 import { initSidebarResize } from "./resize.js";
+import { initSheet } from "./sheet.js";
 import { drawSidebar } from "./sidebar.js";
 import { pastedImages, pickFiles, setupDropTarget } from "./upload.js";
 
@@ -13,11 +17,17 @@ const $ = (id) => document.getElementById(id);
 const state = { analyses: [], current: null };  // current: {analysis, render, messages}
 let uploading = false;
 
+const renderHandlers = {
+  onSelect: () => pickFiles($("file-render"), uploadRender),
+  onCamera: () => takePhoto(uploadRender),
+  onReplace: () => chooseImages($("file-render"), uploadRender),
+};
+
 const currentId = () => state.current?.analysis.id ?? null;
 
 function redrawSidebar() {
   drawSidebar(state.analyses, currentId(), {
-    onOpen: (id) => { location.hash = `#/analyses/${id}`; },
+    onOpen: (id) => { closeDrawer(); location.hash = `#/analyses/${id}`; },
     onRename: rename,
     onDelete: remove,
   });
@@ -30,7 +40,7 @@ function redrawAnalysis() {
   if (!open) return;
   $("analysis-title").textContent = state.current.analysis.name;
   document.title = `${state.current.analysis.name} - Kanji Renderer`;
-  drawRender($("render-area"), state.current.render, { onSelect: selectRenderFile });
+  drawRender($("render-area"), state.current.render, renderHandlers);
   drawMessages(state.current.messages);
 }
 
@@ -124,27 +134,29 @@ async function uploadRender(files) {
     updateAnalysis(data.analysis);
   } catch (error) {
     showError(error.message);
-    if (state.current) drawRender($("render-area"), state.current.render, { onSelect: selectRenderFile });
+    if (state.current) drawRender($("render-area"), state.current.render, renderHandlers);
   } finally {
     uploading = false;
   }
 }
 
-function selectRenderFile() {
-  pickFiles($("file-render"), uploadRender);
-}
-
 function init() {
   fillIcons();
-  $("new-analysis").addEventListener("click", () => createAndOpen().catch((error) => showError(error.message)));
+  $("new-analysis").addEventListener("click", () => {
+    closeDrawer();
+    createAndOpen().catch((error) => showError(error.message));
+  });
   const renameCurrent = async () => {
     const value = await inlineEdit($("analysis-title"), state.current.analysis.name);
     if (value && value !== state.current.analysis.name) rename(currentId(), value);
   };
   $("rename-analysis").addEventListener("click", renameCurrent);
   $("analysis-title").addEventListener("dblclick", renameCurrent);
-  $("empty-dropzone").addEventListener("click", selectRenderFile);
-  $("empty-dropzone").addEventListener("keydown", (event) => { if (event.key === "Enter") selectRenderFile(); });
+  $("empty-dropzone").addEventListener("click", renderHandlers.onSelect);
+  $("empty-dropzone").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") renderHandlers.onSelect();
+  });
+  $("empty-sources").append(sourceButtons(renderHandlers));
   setupDropTarget($("empty-dropzone"), uploadRender);
   setupDropTarget($("render-area"), uploadRender);
   // Paste outside the chat input: the image becomes the render (the chat input stops its own paste events)
@@ -161,6 +173,9 @@ function init() {
   window.addEventListener("hashchange", openFromHash);
   initChat(currentId, updateAnalysis);
   initSidebarResize();
+  initDrawer();
+  initSheet();
+  initBack();
   refreshList().then(openFromHash).catch((error) => showError(error.message));
 }
 

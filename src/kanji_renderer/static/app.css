@@ -23,6 +23,7 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }  /* also for elements with their own display value */
 
 body {
   margin: 0;
@@ -158,8 +159,17 @@ body.resizing { cursor: col-resize; user-select: none; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Kanji details: content of the tooltip and of the sheet (mobile.css) */
+.details-char { font-family: var(--font-jp); font-size: 2.4rem; line-height: 1; }
+.details-meanings { margin: 6px 0 8px; }
+.kanji-details dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; }
+.kanji-details dt { color: var(--details-muted); }
+.kanji-details dd { margin: 0; font-family: var(--font-jp); }
+.details-source { margin-top: 8px; font-size: 0.75rem; color: var(--details-muted); }
+
 /* Tooltip */
 .kanji-tooltip {
+  --details-muted: var(--overlay-muted);
   position: fixed;
   z-index: 10;
   max-width: 320px;
@@ -171,12 +181,6 @@ body.resizing { cursor: col-resize; user-select: none; }
   font-size: 0.9rem;
   pointer-events: none;
 }
-.kanji-tooltip .tooltip-char { font-family: var(--font-jp); font-size: 2.4rem; line-height: 1; }
-.kanji-tooltip .tooltip-meanings { margin: 6px 0 8px; }
-.kanji-tooltip dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; }
-.kanji-tooltip dt { color: var(--overlay-muted); }
-.kanji-tooltip dd { margin: 0; font-family: var(--font-jp); }
-.kanji-tooltip .tooltip-source { margin-top: 8px; font-size: 0.75rem; color: var(--overlay-muted); }
 
 /* Chat */
 .chat { display: flex; flex-direction: column; gap: 12px; }

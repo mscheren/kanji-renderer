@@ -48,6 +48,11 @@ Open <http://127.0.0.1:5000>. Analyses, images and chat messages are stored in t
 - **Sidebar width**: drag the right edge of the sidebar (200 px to 520 px, at most half the window), or focus it
   with Tab and use the arrow keys. A double click restores the default width. The width is kept in the browser.
 
+- **Phones and touch screens**: narrow windows show the analyses in a drawer (menu button) and everything in one
+  column. On touch devices a tap on a Kanji opens its details in a sheet, images come from the camera ("Take photo")
+  or the gallery, and Enter in the chat writes a new line (the button sends).
+- **Large images** are scaled down in the browser to about 4 megapixels before the upload.
+
 ## Development
 
 ```bash

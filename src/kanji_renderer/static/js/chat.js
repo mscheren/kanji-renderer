@@ -1,9 +1,11 @@
 // Chat below the render: message list, composer with image attachments, streamed answers.
 
 import { sendMessage } from "./api.js";
+import { isNarrow, isTouch } from "./device.js";
 import { el, showError } from "./dom.js";
 import { icon } from "./icons.js";
-import { pastedImages, pickFiles, setupDropTarget } from "./upload.js";
+import { chooseImages } from "./image-source.js";
+import { pastedImages, setupDropTarget } from "./upload.js";
 
 const MAX_ATTACHMENTS = 4;
 const $ = (id) => document.getElementById(id);
@@ -22,6 +24,13 @@ function messageNode(message) {
 function scrollToEnd() {
   const list = $("chat-messages");
   list.scrollTop = list.scrollHeight;
+}
+
+/** Keep a streamed answer in view. In the phone layout the whole page scrolls instead of the message list. */
+function followAnswer() {
+  const main = document.querySelector(".main");
+  if (isNarrow()) main.scrollTop = main.scrollHeight;
+  else scrollToEnd();
 }
 
 /** Draw the full history of an analysis. */
@@ -90,7 +99,7 @@ async function submit(getAnalysisId, onAnalysisUpdated) {
         answer?.remove();
         list.append(el("div", { className: "message error", text: event.message }));
       }
-      scrollToEnd();
+      followAnswer();
     });
   } catch (error) {
     showError(error.message);
@@ -111,7 +120,9 @@ export function initChat(getAnalysisId, onAnalysisUpdated) {
     event.preventDefault();
     submit(getAnalysisId, onAnalysisUpdated);
   });
+  if (isTouch()) input.placeholder = "Ask in English or Japanese";
   input.addEventListener("keydown", (event) => {
+    if (isTouch()) return;  // on-screen keyboard: Enter writes a new line, the button sends
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       submit(getAnalysisId, onAnalysisUpdated);
@@ -125,6 +136,6 @@ export function initChat(getAnalysisId, onAnalysisUpdated) {
       addAttachments(files);
     }
   });
-  $("chat-attach").addEventListener("click", () => pickFiles($("file-chat"), addAttachments));
+  $("chat-attach").addEventListener("click", () => chooseImages($("file-chat"), addAttachments));
   setupDropTarget(document.querySelector(".chat"), addAttachments);
 }

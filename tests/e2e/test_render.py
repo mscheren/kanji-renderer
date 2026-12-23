@@ -60,3 +60,29 @@ def test_replacing_the_image_asks_first(page: Page, app_url, upload, llm):
     expect(page.locator(".kanji-box")).to_be_visible()
     assert messages == ["Replace the current image? Each analysis holds exactly one render."]
     assert llm.kinds() == ["parse:KanjiRecognition"]  # dismissed: no second recognition
+
+
+def test_desktop_has_no_touch_controls(page: Page, app_url, upload):
+    page.goto(app_url)
+    expect(page.locator("#empty-sources")).to_be_hidden()
+    expect(page.locator("#analysis-view")).to_be_hidden()
+    upload()
+    expect(page.locator(".topbar")).to_be_hidden()
+    page.locator(".kanji").first.click()  # a click opens no sheet, the hover box shows the details
+    expect(page.locator("#sheet")).to_be_hidden()
+    expect(page.locator("#kanji-tooltip")).to_be_visible()
+
+
+def test_narrow_desktop_window_uses_the_drawer_and_the_hover_box(page: Page, app_url, upload):
+    page.set_viewport_size({"width": 600, "height": 800})
+    page.goto(app_url)
+    upload()
+    page.click("#drawer-toggle")
+    expect(page.locator("#sidebar")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#sidebar")).to_be_hidden()
+    page.locator(".kanji").first.hover()
+    expect(page.locator("#kanji-tooltip")).to_be_visible()
+    page.click("#drawer-toggle")
+    page.set_viewport_size({"width": 1200, "height": 800})  # back to the desktop layout: nothing stays blocked
+    page.locator("#chat-input").click(timeout=2000)

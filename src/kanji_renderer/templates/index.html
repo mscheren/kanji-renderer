@@ -2,13 +2,23 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Kanji Renderer</title>
   <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='mobile.css') }}">
   <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
 </head>
 <body>
+  <header class="topbar">
+    <button type="button" id="drawer-toggle" class="icon-button" title="Analyses" aria-label="Analyses"
+            aria-controls="sidebar" aria-expanded="false" data-icon="menu"></button>
+    <span class="brand">Kanji Renderer</span>
+    <button type="button" class="icon-button theme-toggle" title="Switch theme" aria-label="Switch theme"
+            data-icon="moon sun"></button>
+  </header>
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-header">
       <div class="brand-row">
@@ -27,8 +37,10 @@
   <main class="main">
     <section id="empty-state" class="empty-state">
       <h1>Kanji Renderer</h1>
-      <p>Create an analysis or drop, paste or select an image to start a new one.</p>
-      <div class="dropzone" id="empty-dropzone" tabindex="0" role="button">
+      <p class="mouse-only">Create an analysis or drop, paste or select an image to start a new one.</p>
+      <p class="touch-only">Take a photo or choose an image to start a new analysis.</p>
+      <div id="empty-sources" class="touch-only"></div>
+      <div class="dropzone mouse-only" id="empty-dropzone" tabindex="0" role="button">
         <p>Drop an image here, paste it (Ctrl+V) or click to select</p>
         <p class="hint">PNG, JPEG or WebP</p>
       </div>
@@ -63,8 +75,16 @@
   </main>
 
   <input type="file" id="file-render" accept="image/png,image/jpeg,image/webp" hidden>
+  <input type="file" id="file-camera" accept="image/*" capture="environment" hidden>
   <input type="file" id="file-chat" accept="image/png,image/jpeg,image/webp" multiple hidden>
   <div id="kanji-tooltip" class="kanji-tooltip" role="tooltip" hidden></div>
+  <dialog id="sheet" class="sheet">
+    <div class="sheet-panel">
+      <div id="sheet-content"></div>
+      <button type="button" id="sheet-close" class="icon-button sheet-close" title="Close" aria-label="Close"
+              data-icon="close"></button>
+    </div>
+  </dialog>
   <div id="toast" class="toast" role="alert" hidden></div>
 </body>
 </html>

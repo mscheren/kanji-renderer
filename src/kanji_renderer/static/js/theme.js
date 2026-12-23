@@ -26,14 +26,14 @@
 
   const systemTheme = () => (system.matches ? "dark" : "light");
   let choice = stored();
+  const toggles = () => document.querySelectorAll(".theme-toggle");  // sidebar and, on phones, top bar
   const current = () => choice ?? systemTheme();
 
   function apply() {
     const theme = current();
     document.documentElement.dataset.theme = theme;
-    const button = document.getElementById("theme-toggle");
-    if (button) {
-      const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    for (const button of toggles()) {
       button.title = label;
       button.setAttribute("aria-label", label);
     }
@@ -50,7 +50,7 @@
   apply();
   system.addEventListener("change", apply);
   document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("theme-toggle").addEventListener("click", toggle);
+    for (const button of toggles()) button.addEventListener("click", toggle);
     apply();
   });
 })();

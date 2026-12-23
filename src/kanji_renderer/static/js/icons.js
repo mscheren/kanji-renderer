@@ -9,6 +9,11 @@ const SHAPES = {
     ["path", { d: "M4 20h4L18.5 9.5a2.12 2.12 0 0 0-3-3L5 17v3z" }],
     ["path", { d: "M14 8l3 3" }],
   ],
+  menu: [["path", { d: "M4 6h16M4 12h16M4 18h16" }]],
+  camera: [
+    ["path", { d: "M4 8h3.5L9 5h6l1.5 3H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" }],
+    ["circle", { cx: "12", cy: "13", r: "3.5" }],
+  ],
   close: [["path", { d: "M6 6l12 12M18 6L6 18" }]],
   image: [
     ["rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }],

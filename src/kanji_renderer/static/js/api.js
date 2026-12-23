@@ -1,5 +1,7 @@
 // JSON API client. Every function throws an Error with a user-readable message on failure.
 
+import { downscale } from "./downscale.js";
+
 async function request(method, url, body) {
   const options = { method, headers: {} };
   if (body instanceof FormData) {
@@ -44,7 +46,7 @@ export async function deleteAnalysis(id) {
 
 export async function uploadRender(id, file) {
   const form = new FormData();
-  form.append("image", file);
+  form.append("image", await downscale(file));
   return (await request("POST", `/api/analyses/${id}/render`, form)).json();
 }
 
@@ -58,7 +60,7 @@ export async function uploadRender(id, file) {
 export async function sendMessage(id, content, files, onEvent) {
   const form = new FormData();
   form.append("content", content);
-  for (const file of files) form.append("images", file);
+  for (const file of files) form.append("images", await downscale(file));
   const response = await request("POST", `/api/analyses/${id}/messages`, form);
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
