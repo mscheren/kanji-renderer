@@ -1,72 +1,189 @@
-from types import SimpleNamespace
-from unittest.mock import MagicMock
+"""GeminiClient against a mocked HTTP transport (no network)."""
 
-import openai
+import json
+from collections.abc import Callable
+
+import httpx2
 import pytest
 
-from kanji_renderer.llm.client import GeminiClient, LLMError
-from kanji_renderer.llm.schemas import AnalysisTitle
+from kanji_renderer.llm import client as client_module
+from kanji_renderer.llm.client import MAX_RETRIES, GeminiClient, LLMError
+from kanji_renderer.llm.schemas import AnalysisTitle, KanjiRecognition
 
 MESSAGES = [{"role": "user", "content": "Hi"}]
+SSE = {"content-type": "text/event-stream"}
+
+
+class Api:
+    """Scripted API: answers with `responses` in order (the last one repeats) and records the requests."""
+
+    def __init__(self) -> None:
+        self.responses: list[Callable[[], httpx2.Response]] = []
+        self.requests: list[httpx2.Request] = []
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        self.requests.append(request)
+        return self.responses[min(len(self.requests), len(self.responses)) - 1]()
+
+    def body(self, index: int = -1) -> dict:
+        return json.loads(self.requests[index].content)
 
 
 @pytest.fixture
-def gemini(settings):
-    client = GeminiClient(settings)
-    client._client = MagicMock()  # noqa: SLF001 - replace the OpenAI client with a mock
-    return client
+def api() -> Api:
+    return Api()
 
 
-def _status_error(status: int) -> openai.APIStatusError:
-    response = MagicMock(status_code=status, headers={})
-    return openai.APIStatusError("error", response=response, body=None)
+@pytest.fixture
+def delays(monkeypatch) -> list[float]:
+    """Record the waiting times instead of sleeping."""
+    recorded: list[float] = []
+    monkeypatch.setattr(client_module.time, "sleep", recorded.append)
+    return recorded
 
 
-def test_parse_uses_temperature_zero_and_effort(gemini):
-    completion = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=AnalysisTitle(title="T")))])
-    gemini._client.chat.completions.parse.return_value = completion
+@pytest.fixture
+def gemini(settings, api, delays) -> GeminiClient:
+    return GeminiClient(settings, transport=httpx2.MockTransport(api.handle))
+
+
+def _answer(content: str | None):
+    return lambda: httpx2.Response(200, json={"choices": [{"message": {"role": "assistant", "content": content}}]})
+
+
+def _status(code: int, headers: dict | None = None):
+    return lambda: httpx2.Response(code, json={"error": {"message": "x"}}, headers=headers)
+
+
+def _connection_error():
+    raise httpx2.ConnectError("refused")
+
+
+def _events(*events: dict | str):
+    lines = [event if isinstance(event, str) else json.dumps(event, ensure_ascii=False) for event in events]
+    content = "".join(f"data: {line}\n\n" for line in lines).encode()
+    return lambda: httpx2.Response(200, content=content, headers=SSE)
+
+
+def _piece(text: str | None) -> dict:
+    return {"choices": [{"delta": {"content": text}}]}
+
+
+def test_parse_request_and_answer(gemini, api, settings):
+    api.responses = [_answer('{"title": "T"}')]
     assert gemini.parse("model", MESSAGES, AnalysisTitle, "low") == AnalysisTitle(title="T")
-    kwargs = gemini._client.chat.completions.parse.call_args.kwargs
-    assert kwargs["temperature"] == 0
-    assert kwargs["reasoning_effort"] == "low"
-    assert kwargs["response_format"] is AnalysisTitle
+    assert str(api.requests[0].url) == settings.gemini_base_url + "chat/completions"
+    assert api.requests[0].headers["Authorization"] == "Bearer test-key"
+    body = api.body()
+    assert (body["model"], body["messages"], body["temperature"]) == ("model", MESSAGES, 0)
+    assert body["reasoning_effort"] == "low"
+    assert body["response_format"]["type"] == "json_schema"
+    assert body["response_format"]["json_schema"]["name"] == "AnalysisTitle"
 
 
-def test_parse_omits_effort_when_not_set(gemini):
-    completion = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=AnalysisTitle(title="T")))])
-    gemini._client.chat.completions.parse.return_value = completion
+def test_schema_is_strict_on_every_level(gemini, api):
+    api.responses = [_answer(None)]
+    with pytest.raises(LLMError):
+        gemini.parse("model", MESSAGES, KanjiRecognition, None)
+    json_schema = api.body()["response_format"]["json_schema"]
+    assert json_schema["strict"] is True
+    objects = [json_schema["schema"], *json_schema["schema"]["$defs"].values()]
+    assert len(objects) == 4
+    assert all(entry["additionalProperties"] is False for entry in objects)
+    assert all(entry["required"] == list(entry["properties"]) for entry in objects)
+
+
+def test_effort_is_omitted_when_not_set(gemini, api):
+    api.responses = [_answer('{"title": "T"}')]
     gemini.parse("model", MESSAGES, AnalysisTitle, None)
-    assert gemini._client.chat.completions.parse.call_args.kwargs["reasoning_effort"] is openai.omit
+    assert "reasoning_effort" not in api.body()
 
 
-def test_parse_without_structured_answer(gemini):
-    completion = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=None))])
-    gemini._client.chat.completions.parse.return_value = completion
+@pytest.mark.parametrize(
+    "answer",
+    [
+        _answer(None),
+        _answer('{"title": "cut o'),
+        _answer('{"name": "T"}'),
+        lambda: httpx2.Response(200, json={"choices": []}),
+        lambda: httpx2.Response(200, text="<html>"),
+    ],
+)
+def test_parse_without_usable_answer(gemini, api, answer):
+    api.responses = [answer]
     with pytest.raises(LLMError, match="no usable answer"):
         gemini.parse("model", MESSAGES, AnalysisTitle, None)
 
 
 @pytest.mark.parametrize(
-    ("status", "message"), [(429, "quota"), (503, "unavailable"), (400, "request to the Gemini API failed")]
+    ("response", "message", "requests"),
+    [
+        (_status(429), "quota", MAX_RETRIES + 1),
+        (_status(503), "unavailable", MAX_RETRIES + 1),
+        (_connection_error, "request to the Gemini API failed", MAX_RETRIES + 1),
+        (_status(400), "request to the Gemini API failed", 1),
+        (_status(401), "request to the Gemini API failed", 1),
+    ],
 )
-def test_parse_maps_api_errors(gemini, status, message):
-    gemini._client.chat.completions.parse.side_effect = _status_error(status)
+def test_errors_are_mapped_and_retried_if_temporary(gemini, api, delays, response, message, requests):
+    api.responses = [response]
     with pytest.raises(LLMError, match=message):
         gemini.parse("model", MESSAGES, AnalysisTitle, None)
+    assert len(api.requests) == requests
+    assert len(delays) == requests - 1
 
 
-def test_stream_yields_content_pieces(gemini):
-    def chunk(text):
-        return SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=text))])
-
-    gemini._client.chat.completions.create.return_value = iter(
-        [chunk("Hel"), chunk(None), chunk("lo"), SimpleNamespace(choices=[])]
-    )
-    assert list(gemini.stream("model", MESSAGES, "low")) == ["Hel", "lo"]
-    assert gemini._client.chat.completions.create.call_args.kwargs["stream"] is True
+def test_retry_succeeds_with_growing_delays(gemini, api, delays):
+    api.responses = [_status(503), _connection_error, _status(503), _answer('{"title": "T"}')]
+    assert gemini.parse("model", MESSAGES, AnalysisTitle, None).title == "T"
+    assert 0.375 <= delays[0] <= 0.5 < 0.75 <= delays[1] <= 1.0 < 1.5 <= delays[2] <= 2.0
 
 
-def test_stream_maps_api_errors(gemini):
-    gemini._client.chat.completions.create.side_effect = _status_error(503)
+@pytest.mark.parametrize(("header", "expected"), [("7", 7), ("9999", None), ("Wed, 21 Oct 2026 07:28:00 GMT", None)])
+def test_retry_after_header(gemini, api, delays, header, expected):
+    api.responses = [_status(429, {"retry-after": header}), _answer('{"title": "T"}')]
+    gemini.parse("model", MESSAGES, AnalysisTitle, None)
+    assert delays == [expected] if expected else delays[0] <= 0.5
+
+
+def test_errors_do_not_log_the_key(gemini, api, caplog):
+    api.responses = [_status(401)]
+    with pytest.raises(LLMError):
+        gemini.parse("model", MESSAGES, AnalysisTitle, None)
+    assert "HTTP 401" in caplog.text
+    assert "test-key" not in caplog.text
+
+
+def test_stream_yields_content_pieces(gemini, api):
+    api.responses = [
+        _events(_piece("Hel"), _piece(None), _piece("lo\u2028漢字"), {"choices": []}, "[DONE]", _piece("x"))
+    ]
+    assert list(gemini.stream("model", MESSAGES, "low")) == ["Hel", "lo\u2028漢字"]
+    assert api.body() == {"model": "model", "messages": MESSAGES, "stream": True, "reasoning_effort": "low"}
+
+
+def test_stream_retries_before_the_first_piece(gemini, api):
+    api.responses = [_status(503), _events(_piece("ok"), "[DONE]")]
+    assert list(gemini.stream("model", MESSAGES, None)) == ["ok"]
+
+
+def test_stream_maps_api_errors(gemini, api):
+    api.responses = [_status(503)]
     with pytest.raises(LLMError, match="unavailable"):
+        list(gemini.stream("model", MESSAGES, None))
+
+
+@pytest.mark.parametrize("broken", [{"error": {"code": 500, "message": "x"}}, "not json"])
+def test_stream_error_after_first_piece(gemini, api, broken):
+    api.responses = [_events(_piece("Hel"), broken)]
+    pieces = gemini.stream("model", MESSAGES, None)
+    assert next(pieces) == "Hel"
+    with pytest.raises(LLMError, match="request to the Gemini API failed"):
+        next(pieces)
+    assert len(api.requests) == 1
+
+
+def test_stream_rejects_other_content_type(gemini, api):
+    api.responses = [_answer("Hi")]
+    with pytest.raises(LLMError):
         list(gemini.stream("model", MESSAGES, None))

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from kanji_renderer.config import PROJECT_ROOT, ConfigError, load_settings
+from kanji_renderer.config import PROJECT_ROOT, ConfigError, load_settings, settings_from_mapping
 
 ENV_NAMES = (
     "GEMINI_API_KEY",
@@ -95,3 +95,18 @@ def test_invalid_values(env_file, monkeypatch, name, value, message):
     monkeypatch.setenv(name, value)
     with pytest.raises(ConfigError, match=message):
         load_settings(env_file)
+
+
+def test_settings_from_mapping_ignores_the_environment(monkeypatch):
+    monkeypatch.setenv("GEMINI_MODEL_CHAT", "from-environment")
+    cookie_value = "abc-123"
+    settings = settings_from_mapping({"GEMINI_API_KEY": "key", "DB_PATH": "/data/app.db"}, access_token=cookie_value)
+    assert settings.model_chat == "gemini-3.5-flash-lite"
+    assert settings.db_path == Path("/data/app.db")
+    assert settings.access_token == cookie_value
+    assert cookie_value not in repr(settings)
+
+
+def test_no_access_token_from_env(env_file, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "key")
+    assert load_settings(env_file).access_token is None

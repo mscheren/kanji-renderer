@@ -37,6 +37,7 @@ def create_app(
     app.extensions[common.SETTINGS_KEY] = settings
     app.extensions[common.LLM_KEY] = llm or GeminiClient(settings)
     app.extensions[common.DICTIONARY_KEY] = dictionary or JotobaClient(settings)
+    app.before_request(common.check_access_token)
     app.teardown_appcontext(common.close_db)
     common.register_error_handlers(app)
     for blueprint in (pages.bp, analyses.bp, render.bp, chat.bp):

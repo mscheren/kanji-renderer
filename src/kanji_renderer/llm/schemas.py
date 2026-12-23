@@ -1,9 +1,15 @@
 """Structured-output schemas the model must follow. Field descriptions are part of the prompt."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
-class Segment(BaseModel):
+class StrictSchema(BaseModel):
+    """Base of all schemas: strict structured output requires `additionalProperties: false` on every object."""
+
+    model_config = ConfigDict(json_schema_extra={"additionalProperties": False})
+
+
+class Segment(StrictSchema):
     """A word or punctuation mark as written in the image."""
 
     text: str = Field(description="The word exactly as written in the image (Kanji, Kana, punctuation).")
@@ -12,13 +18,13 @@ class Segment(BaseModel):
     )
 
 
-class Line(BaseModel):
+class Line(StrictSchema):
     """One line of text in reading order."""
 
     segments: list[Segment]
 
 
-class KanjiInfo(BaseModel):
+class KanjiInfo(StrictSchema):
     """Dictionary information for one distinct Kanji character."""
 
     character: str = Field(description="The single Kanji character.")
@@ -30,7 +36,7 @@ class KanjiInfo(BaseModel):
     nanori: list[str] = Field(description="Name readings (nanori) in Hiragana. Empty list if none.")
 
 
-class KanjiRecognition(BaseModel):
+class KanjiRecognition(StrictSchema):
     """Recognition result of one image."""
 
     contains_japanese_kanji: bool = Field(
@@ -46,7 +52,7 @@ class KanjiRecognition(BaseModel):
     )
 
 
-class AnalysisTitle(BaseModel):
+class AnalysisTitle(StrictSchema):
     """A short analysis name."""
 
     title: str = Field(description="Short English title, max. 6 words, no quotes.")

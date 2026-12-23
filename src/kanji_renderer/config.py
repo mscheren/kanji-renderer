@@ -1,7 +1,8 @@
-"""Settings from the environment (.env), validated once at startup."""
+"""Settings from the environment (.env) or, on Android, from the app shell. Validated once at startup."""
 
 import os
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -24,7 +25,7 @@ class ConfigError(RuntimeError):
 
 @dataclass(frozen=True)
 class Settings:
-    """All runtime settings. Created by `load_settings()` or directly in tests."""
+    """All runtime settings. Created by `settings_from_mapping()` or directly in tests."""
 
     gemini_api_key: str
     gemini_base_url: str = DEFAULT_BASE_URL
@@ -38,6 +39,7 @@ class Settings:
     jotoba_base_url: str = DEFAULT_JOTOBA_URL
     dictionary_timeout_seconds: int = 10
     dictionary_max_kanji: int = 100  # per render; Kanji beyond this keep the model's data (Jotoba fair use)
+    access_token: str | None = field(default=None, repr=False)  # if set, every request must carry it as a cookie
 
     @property
     def max_upload_bytes(self) -> int:
@@ -50,22 +52,22 @@ def _path(value: str) -> Path:
     return path if path.is_absolute() else PROJECT_ROOT / path
 
 
-def _effort(name: str, default: str) -> str | None:
-    value = os.environ.get(name, default).strip()
+def _effort(values: Mapping[str, str], name: str, default: str) -> str | None:
+    value = values.get(name, default).strip()
     if value and value not in REASONING_EFFORTS:
         raise ConfigError(f"{name} must be empty or one of {REASONING_EFFORTS}, got '{value}'")
     return value or None
 
 
-def _url(name: str, default: str) -> str:
-    value = os.environ.get(name, default).strip().rstrip("/")
+def _url(values: Mapping[str, str], name: str, default: str) -> str:
+    value = values.get(name, default).strip().rstrip("/")
     if not value.startswith(("https://", "http://")):
         raise ConfigError(f"{name} must be an http(s) URL, got '{value}'")
     return value
 
 
-def _positive_int(name: str, default: str) -> int:
-    raw = os.environ.get(name, default).strip()
+def _positive_int(values: Mapping[str, str], name: str, default: str) -> int:
+    raw = values.get(name, default).strip()
     try:
         value = int(raw)
     except ValueError as exc:
@@ -75,9 +77,9 @@ def _positive_int(name: str, default: str) -> int:
     return value
 
 
-def _reject_renamed() -> None:
+def _reject_renamed(values: Mapping[str, str]) -> None:
     for old, new in RENAMED_ENV_NAMES.items():
-        if old in os.environ:
+        if old in values:
             raise ConfigError(f"{old} was renamed to {new}: rename it in .env")
 
 
@@ -92,22 +94,36 @@ def load_settings(env_file: Path | None = None) -> Settings:
             The message names the variable.
     """
     load_dotenv(env_file or PROJECT_ROOT / ".env")
-    _reject_renamed()
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    return settings_from_mapping(os.environ)
+
+
+def settings_from_mapping(values: Mapping[str, str], access_token: str | None = None) -> Settings:
+    """Validate raw values (keys as in .env.example) and build the settings.
+
+    Args:
+        values: Setting names and values; missing names get their default.
+        access_token: Cookie value required on every request, see `Settings.access_token`.
+
+    Raises:
+        ConfigError: See `load_settings`.
+    """
+    _reject_renamed(values)
+    api_key = values.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise ConfigError("GEMINI_API_KEY is not set (see .env.example)")
-    env = os.environ.get
+    env = values.get
     return Settings(
         gemini_api_key=api_key,
         gemini_base_url=env("GEMINI_BASE_URL", DEFAULT_BASE_URL).strip(),
         model_recognition=env("GEMINI_MODEL_RECOGNITION", DEFAULT_MODEL).strip(),
         model_chat=env("GEMINI_MODEL_CHAT", DEFAULT_MODEL).strip(),
-        reasoning_effort_recognition=_effort("REASONING_EFFORT_RECOGNITION", "low"),
-        reasoning_effort_chat=_effort("REASONING_EFFORT_CHAT", "low"),
+        reasoning_effort_recognition=_effort(values, "REASONING_EFFORT_RECOGNITION", "low"),
+        reasoning_effort_chat=_effort(values, "REASONING_EFFORT_CHAT", "low"),
         db_path=_path(env("DB_PATH", "data/app.db")),
-        max_upload_mb=_positive_int("MAX_UPLOAD_MB", "10"),
-        chat_history_limit=_positive_int("CHAT_HISTORY_LIMIT", "20"),
-        jotoba_base_url=_url("JOTOBA_BASE_URL", DEFAULT_JOTOBA_URL),
-        dictionary_timeout_seconds=_positive_int("DICTIONARY_TIMEOUT_SECONDS", "10"),
-        dictionary_max_kanji=_positive_int("DICTIONARY_MAX_KANJI", "100"),
+        max_upload_mb=_positive_int(values, "MAX_UPLOAD_MB", "10"),
+        chat_history_limit=_positive_int(values, "CHAT_HISTORY_LIMIT", "20"),
+        jotoba_base_url=_url(values, "JOTOBA_BASE_URL", DEFAULT_JOTOBA_URL),
+        dictionary_timeout_seconds=_positive_int(values, "DICTIONARY_TIMEOUT_SECONDS", "10"),
+        dictionary_max_kanji=_positive_int(values, "DICTIONARY_MAX_KANJI", "100"),
+        access_token=access_token,
     )

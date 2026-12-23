@@ -55,6 +55,7 @@ uv run pytest                      # unit and integration tests with coverage (f
 RUN_LIVE_TESTS=1 uv run pytest -m live --no-cov   # smoke tests against the real Gemini and Jotoba APIs
 uv run pytest -m e2e --no-cov      # browser tests (Playwright, headless Chromium, fake LLM, no API calls)
 uv run --with pillow python scripts/make_test_fixtures.py   # regenerate the sample images in tests/fixtures
+uv run python scripts/export_android_requirements.py   # after dependency changes: update android/requirements.txt
 uv run ruff format && uv run ruff check
 uv run mypy src && uv run pylint src && uv run bandit -c pyproject.toml -r src
 ```
@@ -69,6 +70,7 @@ Add `--headed` to watch a run, or `--screenshot on --output <dir>` to keep a scr
 | --- | --- |
 | `src/kanji_renderer/config.py` | Settings from `.env`, validated at startup |
 | `src/kanji_renderer/cli.py` | `kanji-renderer` console command |
+| `src/kanji_renderer/mobile.py` | Entry point for the Android app (in development) |
 | `src/kanji_renderer/db.py`, `schema.sql` | SQLite connection, schema, migration of older databases |
 | `src/kanji_renderer/repository/` | Data access for analyses, images and renders, chat messages |
 | `src/kanji_renderer/images.py` | Upload validation (magic bytes, size) |
@@ -78,6 +80,7 @@ Add `--headed` to watch a run, or `--screenshot on --output <dir>` to keep a scr
 | `src/kanji_renderer/services/` | Image recognition, dictionary data, title inference, chat |
 | `src/kanji_renderer/web/` | Flask blueprints (page, analyses, render, chat) |
 | `src/kanji_renderer/templates/`, `static/` | Single page UI (vanilla JavaScript modules) |
+| `android/requirements.txt` | Locked versions for the Android app, generated from `uv.lock` |
 
 ## Data Sources and Licences
 

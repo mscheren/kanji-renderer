@@ -7,7 +7,6 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "flask>=3.1",
     "httpx2>=2.18",
-    "openai>=1.60",
     "pydantic>=2.9",
     "python-dotenv>=1.0",
 ]
@@ -58,7 +57,7 @@ disallow_untyped_defs = false
 max-line-length = 120
 
 [tool.pylint.design]
-max-attributes = 12
+max-attributes = 13
 
 [tool.pylint."messages control"]
 disable = ["missing-module-docstring", "too-few-public-methods"]

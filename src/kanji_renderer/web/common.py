@@ -1,10 +1,11 @@
-"""Request-scoped helpers shared by the blueprints: DB connection, settings, LLM and dictionary clients, errors."""
+"""Request-scoped helpers shared by the blueprints: DB connection, settings, clients, access check, errors."""
 
+import hmac
 import logging
 import sqlite3
 from typing import Any, cast
 
-from flask import Flask, Response, abort, current_app, g, jsonify
+from flask import Flask, Response, abort, current_app, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from kanji_renderer.config import Settings
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 SETTINGS_KEY = "kanji_settings"
 LLM_KEY = "kanji_llm"
 DICTIONARY_KEY = "kanji_dictionary"
+ACCESS_COOKIE = "kr_token"
 
 
 def settings() -> Settings:
@@ -49,6 +51,18 @@ def close_db(_exc: BaseException | None = None) -> None:
     conn = g.pop("db", None)
     if conn is not None:
         conn.close()
+
+
+def check_access_token() -> None:
+    """Reject requests without the access token, if one is configured.
+
+    On Android every app on the phone can reach a localhost server; without the token it could use the Gemini key.
+    """
+    expected = settings().access_token
+    if expected is None:
+        return
+    if not hmac.compare_digest(request.cookies.get(ACCESS_COOKIE, "").encode(), expected.encode()):
+        abort(403, description="Access denied.")
 
 
 def require_analysis(analysis_id: int) -> dict[str, Any]:
