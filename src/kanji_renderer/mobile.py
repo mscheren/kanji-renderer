@@ -3,6 +3,7 @@
 import logging
 import os
 import secrets
+import socket
 import threading
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -17,6 +18,9 @@ logger = logging.getLogger(__name__)
 
 HOST = "127.0.0.1"
 DB_NAME = "app.db"
+# Fixed, because the WebView keeps the theme choice per address including the port
+PREFERRED_PORT = 47813
+SETTINGS_URL = "kanji-renderer://settings"  # intercepted by MainActivity.kt
 
 
 @dataclass(frozen=True)
@@ -27,17 +31,32 @@ class _Running:
 
     def info(self) -> dict[str, int | str]:
         """What the shell needs to open the app."""
-        return {"port": self.server.server_port, "token": self.token}
+        return {"port": self.server.port, "token": self.token}
 
 
 _lock = threading.Lock()
 _state: dict[str, _Running] = {}  # at most one entry: the running server
 
 
+def _listen() -> socket.socket:
+    """Listen on PREFERRED_PORT, or on a free port if another app uses it."""
+    for port in (PREFERRED_PORT, 0):
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.bind((HOST, port))
+            sock.listen()
+            return sock
+        except OSError as exc:
+            sock.close()
+            logger.warning("Cannot listen on port %d: %s", port, exc)
+    raise OSError(f"No free port on {HOST}")
+
+
 def start(
     api_key: str, data_dir: str, ca_bundle: str, options: Mapping[str, str] | None = None
 ) -> dict[str, int | str]:
-    """Start the server on a free port. If it already runs, return its data; call `stop()` first to apply new values.
+    """Start the server. If it already runs, return its data; call `stop()` first to apply new values.
 
     Args:
         api_key: Gemini API key.
@@ -59,12 +78,13 @@ def start(
         os.environ["SSL_CERT_FILE"] = ca_bundle
         token = secrets.token_urlsafe(32)
         values = {**(options or {}), "GEMINI_API_KEY": api_key, "DB_PATH": str(Path(data_dir) / DB_NAME)}
-        app = create_app(settings_from_mapping(values, access_token=token))
-        server = make_server(HOST, 0, app, threaded=True)
+        app = create_app(settings_from_mapping(values, access_token=token, settings_url=SETTINGS_URL))
+        with _listen() as sock:  # the server works on a duplicate of the socket
+            server = make_server(HOST, 0, app, threaded=True, fd=sock.fileno())
         thread = threading.Thread(target=server.serve_forever, name="kanji-renderer", daemon=True)
         thread.start()
         _state["server"] = _Running(server, thread, token)
-        logger.info("Server started on port %d", server.server_port)
+        logger.info("Server started on port %d", server.port)
         return _state["server"].info()
 
 

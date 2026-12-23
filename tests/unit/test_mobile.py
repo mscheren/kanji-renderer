@@ -1,6 +1,7 @@
 """The Android entry point, run on the desktop: real server on a free port, no external requests."""
 
 import os
+import socket
 
 import httpx2
 import pytest
@@ -54,6 +55,36 @@ def test_stop_and_restart_with_new_token(start):
         _get(first)
     second = start(options={"REASONING_EFFORT_CHAT": "high"})
     assert second["token"] != first["token"]
+
+
+def test_port_is_kept_over_restarts(start):
+    first = start()
+    assert first["port"] == mobile.PREFERRED_PORT
+    assert _get(first, token=first["token"]) == 200  # a used connection must not block the port
+    mobile.stop()
+    assert start()["port"] == mobile.PREFERRED_PORT
+
+
+def test_other_port_if_the_preferred_one_is_taken(start):
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", mobile.PREFERRED_PORT))
+        other.listen()
+        info = start()
+        assert info["port"] != mobile.PREFERRED_PORT
+        assert _get(info, token=info["token"]) == 200
+
+
+def test_no_free_port(monkeypatch):
+    monkeypatch.setattr(mobile, "HOST", "192.0.2.1")  # not an address of this machine
+    with pytest.raises(OSError, match="No free port"):
+        mobile._listen()
+
+
+def test_page_links_the_settings_of_the_app(start):
+    info = start()
+    cookies = {ACCESS_COOKIE: str(info["token"])}
+    with httpx2.Client(cookies=cookies, trust_env=False, verify=False) as client:  # noqa: S501 - plain http
+        assert f'href="{mobile.SETTINGS_URL}"' in client.get(f"http://127.0.0.1:{info['port']}/").text
 
 
 def test_stop_without_server_does_nothing():

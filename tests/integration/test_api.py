@@ -182,3 +182,7 @@ def test_unexpected_error_returns_json(app, client, monkeypatch):
     response = client.get("/api/analyses")
     assert response.status_code == 500
     assert response.get_json() == {"error": "An unexpected error occurred."}
+
+
+def test_desktop_page_has_no_settings_link(client):
+    assert "sidebar-settings" not in client.get("/").get_data(as_text=True)

@@ -29,6 +29,9 @@
       <button type="button" id="new-analysis" class="button primary">New analysis</button>
     </div>
     <nav id="analysis-list" class="analysis-list" aria-label="Analyses"></nav>
+    {% if settings_url %}
+    <a href="{{ settings_url }}" class="button sidebar-settings">Settings</a>
+    {% endif %}
   </aside>
   <div id="sidebar-resizer" class="sidebar-resizer" role="separator" aria-orientation="vertical"
        aria-controls="sidebar" aria-label="Resize sidebar" title="Drag to resize, double click to reset"
