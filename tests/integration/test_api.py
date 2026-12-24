@@ -34,6 +34,13 @@ def test_index_page(client):
     assert b"Kanji Renderer" in response.data
 
 
+def test_favicon(client):
+    assert b'href="/static/favicon.svg"' in client.get("/").data
+    response = client.get("/static/favicon.svg")
+    assert response.status_code == 200
+    assert response.mimetype == "image/svg+xml"
+
+
 def test_analysis_crud(client):
     analysis_id = _create(client)
     assert client.get("/api/analyses").get_json()["analyses"][0]["name"] == analyses.DEFAULT_NAME

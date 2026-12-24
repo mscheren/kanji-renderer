@@ -61,7 +61,7 @@ uv run pytest                      # unit and integration tests with coverage (f
 RUN_LIVE_TESTS=1 uv run pytest -m live --no-cov   # smoke tests against the real Gemini and Jotoba APIs
 uv run pytest -m e2e --no-cov      # browser tests (Playwright, headless Chromium, fake LLM, no API calls)
 uv run --with pillow python scripts/make_test_fixtures.py   # regenerate the sample images in tests/fixtures
-uv run --with fonttools python scripts/make_android_icon.py --font-dir <dir>   # regenerate the Android app icon
+uv run --with fonttools python scripts/make_android_icon.py --font-dir <dir>   # regenerate the Android app icon and favicon
 uv run python scripts/export_android_requirements.py   # update android/requirements.txt (also done by the build)
 uv run ruff format && uv run ruff check
 uv run mypy src && uv run pylint src && uv run bandit -c pyproject.toml -r src
@@ -127,5 +127,5 @@ and scripts at a moderate pace"). The data is KANJIDIC2 of the
 [Electronic Dictionary Research and Development Group](https://www.edrdg.org/edrdg/licence.html), used under
 CC BY-SA 4.0 in conformance with the group's licence.
 
-The Android app icon uses glyph outlines of Noto Serif JP and Noto Sans JP
+The Android app icon and the favicon use glyph outlines of Noto Serif JP and Noto Sans JP
 ([SIL Open Font License 1.1](https://openfontlicense.org)).
